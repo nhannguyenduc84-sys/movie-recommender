@@ -1,0 +1,9 @@
+dataset: ml-1m
+seed: 2026
+raw_dir: data/raw/ml-1m
+min_pos_per_user: 5
+label_weights: {5: 1.0, 4: 0.6}   # rating 3 = neutral, rating <=2 = negative
+pos_threshold: 4
+neg_threshold: 2
+max_len: 200
+gts_quantiles: [0.7, 0.8, 0.9]

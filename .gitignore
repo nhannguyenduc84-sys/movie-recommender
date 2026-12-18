@@ -1,0 +1,16 @@
+.env
+data/raw/
+data/interim/*/*
+!data/interim/*/mapping_review.csv
+data/processed/
+artifacts/models/
+artifacts/scores/
+artifacts/topk/
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.ruff_cache/
+.pytest_cache/
+IT4163.2.pdf
+*.egg-info/

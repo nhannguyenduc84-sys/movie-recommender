@@ -1,0 +1,28 @@
+[project]
+name = "recsys"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy", "pandas", "pyarrow", "scipy", "pyyaml", "python-dotenv",
+  "requests", "rapidfuzz", "tqdm", "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+ml = ["torch", "sentence-transformers"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+ignore = ["E501", "E701", "E702", "E731", "E741", "C408", "RUF046", "SIM115", "I001"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
