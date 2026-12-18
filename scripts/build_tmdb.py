@@ -125,15 +125,20 @@ def run(ds: str):
                                     "title_fuzzy": "float32", "year_diff": "int16"})
     mp.to_parquet(out / "tmdb_mapping.parquet", index=False)
 
-    rv = mp[mp.needs_review | (mp.map_method == "none")].merge(mv[["movie_id", "title_raw", "year"]], on="movie_id")
-    rv["cand_tmdb_id"] = [info.get(m, (None,) * 5)[0] for m in rv.movie_id]
+    rv = mp[mp.needs_review | (mp.map_method == "none")].merge(
+        mv[["movie_id", "title_raw", "year", "genres_ml"]], on="movie_id"
+    )
+    rv["genres"] = rv.genres_ml.map(lambda g: "|".join(g) if g is not None else "")
+    rv["imdb_url"] = rv.imdb_id.map(lambda x: f"https://www.imdb.com/title/{x}/" if pd.notna(x) and x else "")
+    rv["cand_tmdb_id"] = pd.array([info.get(m, (None,) * 5)[0] for m in rv.movie_id], dtype="Int32")
     rv["cand_title"] = [info.get(m, (None,) * 5)[1] for m in rv.movie_id]
-    rv["cand_year"] = [info.get(m, (None,) * 5)[2] for m in rv.movie_id]
-    rv["cand_score"] = [info.get(m, (None,) * 5)[3] for m in rv.movie_id]
+    rv["cand_year"] = pd.array([info.get(m, (None,) * 5)[2] for m in rv.movie_id], dtype="Int16")
+    rv["cand_score"] = [round(s, 3) if isinstance(s := info.get(m, (None,) * 5)[3], float) else None for m in rv.movie_id]
+    rv["cand_tmdb_url"] = rv.cand_tmdb_id.map(lambda x: f"https://www.themoviedb.org/movie/{int(x)}" if pd.notna(x) else "")
     rv["reason"] = [info.get(m, (None,) * 5)[4] or ("duplicate tmdb_id" if m in res else "no candidate") for m in rv.movie_id]
-    rv["tmdb_id_manual"] = [manual.get(m) for m in rv.movie_id]
-    rv[["movie_id", "title_raw", "year", "map_method", "tmdb_id", "cand_tmdb_id", "cand_title", "cand_year",
-        "cand_score", "reason", "tmdb_id_manual"]].to_csv(rev_path, index=False)
+    rv["tmdb_id_manual"] = pd.array([manual.get(m) for m in rv.movie_id], dtype="Int32")
+    rv[["movie_id", "title_raw", "year", "genres", "imdb_id", "imdb_url", "map_method", "tmdb_id",
+        "cand_tmdb_id", "cand_title", "cand_year", "cand_score", "cand_tmdb_url", "reason", "tmdb_id_manual"]].to_csv(rev_path, index=False)
 
     flat = pd.DataFrame([flatten(api.movie(int(i))) for i in sorted(mp.tmdb_id.dropna().unique())])
     flat.to_parquet(out / "tmdb_flat.parquet", index=False)
