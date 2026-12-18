@@ -18,7 +18,7 @@ Ký hiệu: **TV1** = Data & Eval · **TV2** = Graph & Content · **TV3** = Sequ
 | ✅ 1.1 | Parse MovieLens (`parse_movielens.py`): title_clean/alt, year, genres | TV1 | `interim/{ds}/movies_ml, users_ml, ratings_clean.parquet` |
 | ✅ 1.2 | Mapping TMDB tầng T1–T5 (`links.csv` → imdb find → search → review) | TV2 | `tmdb_mapping.parquet`; ≥98% conf ≥0.85 |
 | ✅ 1.3 | Fetch TMDB có cache + retry, flatten | TV2 → 1.2 | `tmdb_flat.parquet`; đưa lên Drive để cả nhóm dùng chung |
-| ◐ 1.4 | Review tay các phim map mơ hồ | TV1+TV2 → 1.2 | `mapping_review.csv` commit |
+| ✅ 1.4 | Review tay các phim map mơ hồ | TV1+TV2 → 1.2 | `mapping_review.csv` commit (`ml-1m` xong 99.79%; `ml-100k` optional) |
 | ✅ 1.5 | Build `items/users/interactions.parquet` (nhãn, w, gain, seq_pos, lọc ≥5 positive) | TV1 → 1.1 | G2, G3 pass |
 | ✅ 1.6 | Item text template + encode BGE-M3 + entity centroids | TV2 → 1.3 | `item_content_bge-m3.npy` (N+1,1024); G9 pass |
 | ✅ 1.7 | Split GTS, LOO-3, cold (meta/val/test) | TV1 → 1.5 | fit/target/exclude mỗi stage; G4–G6, G10 pass |
@@ -81,5 +81,5 @@ Xong khi: LightGBM so với nhánh tốt nhất trên val có kết luận rõ r
 Giữ GTS 70/80/90 (dời mốc làm số user warm ở meta *giảm* còn 159–177). Reranker train trên meta với augmentation cắt lịch sử; LOO-3 là protocol song song đầy đủ 6,034 user; user mới hoàn toàn của GTS (natural_cold: 529/613/27) dùng cho đánh giá KB1.
 
 ## Việc còn mở của Phase 1
-- 1.4 (người): duyệt `data/interim/ml-1m/mapping_review.csv` (21 dòng) và `ml-100k/mapping_review.csv` (79 dòng), điền cột `tmdb_id_manual`, rồi chạy lại `PYTHONPATH=src python scripts/build_tmdb.py --ds ml-1m` (dùng cache, không tốn API) và `make data DS=ml-1m` (xem README). Không bắt buộc để sang Phase 2 (ML-1M đã phủ 99.64%).
-- Cần TV1+TV2+TV3 xác nhận **schema freeze** (1.10) trước khi bắt đầu Phase 2.
+- 1.4 (`ml-1m`) đã duyệt xong và chạy lại `make data DS=ml-1m` (đạt 99.79%, 26 tests pass); `ml-100k` không bắt buộc vì chỉ dùng để debug.
+- Cần TV1+TV2+TV3 xác nhận **schema freeze** (1.10, gồm D-009..D-013) trước khi bắt đầu Phase 2. `src/recsys/data/loaders.py` sẽ triển khai ở đầu Phase 2 cùng `torch`.
