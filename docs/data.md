@@ -154,6 +154,7 @@ Giải thích thêm:
 - **`is_first_in_window`:** dòng đầu tiên của user trong cửa sổ target, cho các biến thể đánh giá theo "mục kế tiếp".
 - **`pop_group`:** chia item theo *tỷ lệ tương tác*, không theo số item: Head là nhóm phổ biến nhất cho đến khi đủ 20% tổng tương tác (113 item ở ML-1M), Tail là nhóm ít phổ biến nhất chiếm 20% cuối (2.524 item), Mid là phần còn lại (60%). Item chưa có tương tác nào trong fit thuộc nhóm `cold`. Nhóm được tính lại ở từng stage, và `target_pop_group` trong target dùng nhóm của stage đó.
 - **Hàng xóm item** kết hợp 0,5 × độ tương tự cosine của embedding nội dung và 0,5 × độ đồng xuất hiện chuẩn hóa (trong cửa sổ 5 mục dương). Item không có đồng xuất hiện chỉ dùng cosine.
+- **`splits/cold_dev/` (bản dùng để tune):** cùng cấu trúc với `cold/` nhưng xây từ các sự kiện trước mốc T1 của GTS meta, đã bỏ mọi item/user của split cold thật (rời nhau hoàn toàn), vẽ lại 325 cold item và 416 cold user. Dùng để chọn siêu tham số cho phần cold-start; đích của `cold/` chỉ được chạy một lần (D-018).
 - **File riêng của `splits/cold/`:** `cold_items.parquet`, `cold_users.parquet`, `target_cold_item.parquet`, `target_cold_user.parquet`, `cold_user_history.parquet`, `val_warm_target.parquet`, `exclude_cold_user.parquet`.
 
 ### 6.4 Số liệu ML-1M

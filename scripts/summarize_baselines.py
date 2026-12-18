@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 
 def md(df: pd.DataFrame) -> str:
-    cols = ["model"] + list(df.columns)
+    cols = ["model"] + [str(c) for c in df.columns]
     rows = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
     for k, r in df.iterrows():
         rows.append("| " + " | ".join([str(k)] + ["" if pd.isna(x) else (f"{x:.4f}" if isinstance(x, float) and abs(x) < 10 else f"{x:g}") for x in r]) + " |")
@@ -33,5 +33,20 @@ for p in ["loo", "gts"]:
         nx = d[(d.variant == "next") & (d.stage == "val")].set_index("model")
         out.append("\nGTS-next (chỉ mục tiêu đầu tiên của mỗi user trong cửa sổ), val:\n")
         out.append(md(nx[["NDCG@10", "Recall@10", "MRR@10"]].sort_values("NDCG@10", ascending=False)))
+ci = R / f"cold_item_{ds}.csv"
+if ci.exists():
+    c = pd.read_csv(ci)
+    out.append("\n## Cold-item (KB4, protocol cold) – xếp hạng chỉ trong I_cold (only) / I_cold ∪ phim chưa xem (mixed)\n")
+    exp = c["random_recall20_expected"].dropna().iloc[0] if c["random_recall20_expected"].notna().any() else float("nan")
+    out.append(f"Recall@20 kỳ vọng của ngẫu nhiên (only) = {exp:.4f}. Mỗi cấu hình chạy đúng một lần (đích kiểu test, D-017).\n")
+    t = c.pivot(index="model", columns="mode", values=["Recall@20", "NDCG@20"])
+    t.columns = [f"{a} {b}" for a, b in t.columns]
+    out.append(md(t.sort_values("Recall@20 only", ascending=False)))
+cu = R / f"cold_user_{ds}.csv"
+if cu.exists():
+    c = pd.read_csv(cu)
+    for tag, g in c.groupby("hp", sort=False):
+        out.append(f"\n## Cold-user (KB1) NDCG@20 theo n_obs – siêu tham số Rocchio: {tag} {g.hp_values.iloc[0]}\n")
+        out.append(md(g.pivot(index="model", columns="n_obs", values="NDCG@20")))
 (R / "baselines_summary.md").write_text("\n".join(out) + "\n")
 print("\n".join(out))

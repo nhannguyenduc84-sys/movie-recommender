@@ -1,6 +1,6 @@
 # STATUS – cập nhật 2026-12-18
 
-**Giai đoạn hiện tại:** Phase 2 (evaluator + baselines) hoàn tất trên ML-1M (meta/val; **test chưa chạy**). Phase 1 xong, kể cả duyệt tay 1.4 cho `ml-1m`. Bước tiếp: Phase 3 (ba nhánh), sau khi nhóm xác nhận schema freeze.
+**Giai đoạn hiện tại:** Phase 3 (ba nhánh) cài đặt và chạy xong trên ML-1M: 3.1–3.4, 3.6, 3.7 ✅, 3.5 ◐ (một tiêu chí chưa đạt, xem dưới). **Test split chưa chạy.** Chưa feature freeze (3.8). Chưa commit Phase 2/3. Bước tiếp: 3.8 freeze → Phase 4 (fusion).
 
 ## Đã xong
 - **Phase 0:** dữ liệu thô, `.env`, repo/Makefile/test, EDA (`reports/eda_ml1m.md`).
@@ -56,5 +56,28 @@ Lưu ý quan trọng: **D-014** – phát hiện và sửa lỗi thứ tự tron
 - Khoảng tin cậy bootstrap và Wilcoxon chưa làm (Phase 6.3); với GTS chỉ 378/490 user nên kết luận về thứ hạng model chưa chắc chắn.
 - Chưa đánh giá cold-item/cold-user cho Random/Content-KNN (thuộc 3.2/3.6).
 
-## Tiếp theo (Phase 3)
-3.1 CA-LightGCN (TV2), 3.3–3.4 augment + SASRec-CL (TV3), 3.5 nhánh Rocchio (TV2). Đọc D-014/D-015 trong `DECISION.md` trước.
+## Phase 3 – kết quả (ML-1M, user warm, 1 seed 2026; chi tiết `results/baselines_summary.md`, `results/cold_*.csv`)
+| Nhánh | LOO val NDCG@20 | GTS val NDCG@20 | So với baseline tương ứng |
+|---|---|---|---|
+| N1 CA-LightGCN | 0.0713 | 0.1366 | LightGCN 0.0706 / 0.1475 |
+| N2 SASRec-CL (β=0,01) | 0.2070 | 0.1186 | SASRec 0.1998 / 0.1244; không-CL (A5) 0.2030 / 0.1080 |
+| N3 Content-Rocchio (warm, λ=0,8) | 0.0401 | 0.1205 | MostPop 0.0356 / 0.1216 |
+
+- **Cold-item (KB4, 4.758 user, xếp hạng trong 370 phim cold):** CA-LightGCN Recall@20 **0,287** / NDCG@20 0,244; BGE-KNN 0,281 / 0,217; ngẫu nhiên 0,062; LightGCN-ID 0,047; MostPop 0,033. Ablation A1 (bỏ content) = MostPop (0,033), A2 (bỏ ID-dropout) 0,190. Chế độ `mixed` (cold chen vào phim chưa xem): mọi model ≈ 0 (BGE-KNN 0,070 là cao nhất) → phim mới chưa tự chen được vào top-20 nếu không có cơ chế ép/boost ở fusion.
+- **Cold-user (KB1, 603 user, NDCG@20):** n_obs=0: Genre-Pop 0,155 > MostPop 0,149 > Rocchio(λ=0,8) 0,124; Rocchio theo plan (λ=0,05) chỉ 0,031. n_obs=1/3/5: Rocchio 0,124–0,128, vẫn thấp hơn MostPop. Lịch sử ngắn chưa giúp (popularity chi phối). Khai báo thể loại suy từ hành vi thật nên số này lạc quan.
+- **Đa dạng (GTS val):** CA-LightGCN Coverage@10 0,216 và Recall@20 mid 0,103 so với LightGCN 0,063 / 0,040 với NDCG ngang nhau; SASRec-CL cũng tăng mid/tail so với SASRec. Trên LOO thì tail của CA-LightGCN thấp hơn LightGCN (0,025 vs 0,042).
+
+**Cảnh báo/giới hạn Phase 3**
+- Tiêu chí 3.5 "vượt Genre-Pop ở n_obs=0" **không đạt**; nội dung chủ yếu giúp cold-item và làm feature cho Phase 4, không giúp cold-user hơn pop-theo-thể-loại trên ML-1M.
+- Đích cold mang tính test (train một lần). CA-LightGCN v2 (`cold_sim`) được sửa *sau khi* thấy v1 (0,068 ≈ ngẫu nhiên); xem D-017, số v1 giữ ở `results/cold_item_ml-1m_v1_as_planned.csv`.
+- Loss CL β=0,1 (theo plan) làm giảm NDCG; β=0,01 hơn SASRec 0,007 trên LOO val (1 seed, chưa kiểm định → coi là ngang). GTS kém SASRec nhẹ, trong nhiễu (490 user).
+- Rocchio trên GTS chọn λ=3,2 (biên lưới) → thực chất ≈ MostPop.
+- D-016: lỗi cũ của runner Phase 2 (file topk meta) đã sửa; các dòng meta đã dựng lại, val không đổi.
+
+## Việc còn mở của Phase 3
+- 3.5 chưa đạt tiêu chí Genre-Pop; gate `e_u` (LSTUR) chưa làm; chưa có tập cold-dev độc lập từ stage meta để tune nhánh cold mà không chạm đích cold.
+- 3.8 feature freeze (cuối tuần 8) chờ nhóm; `artifacts/scores/*_cand.parquet` ở 4.1.
+- Nhiều seed + kiểm định (6.3) vẫn chưa có.
+
+## Tiếp theo
+3.8 feature freeze rồi Phase 4: 4.1 candidate union, 4.2 feature builder, 4.3 LightGBM LambdaRank.

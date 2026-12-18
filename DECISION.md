@@ -29,3 +29,42 @@ Trạng thái: **Accepted** | **Pending** | **Superseded**. Thêm quyết địn
 - Early stopping của model torch chỉ dùng target của stage `meta`; stage `val`/`test` dùng lại số epoch tốt nhất ở meta (không nhìn target của chính stage).
 - User không có lịch sử trong `fit` (natural_cold) được chấm bằng MostPop (fallback ở `Recommender.score_all`).
 - Test chỉ chạy qua `--final-test --i-know-test-runs-once` (5 seed), chưa chạy.
+
+## D-016 – Sửa lỗi runner Phase 2: file `topk` của stage meta (2026-12-18)
+- **Lỗi:** `run_protocol` ghi `artifacts/topk/{model}/{protocol}_meta.parquet` cho *mỗi* cấu hình trong lưới nên file cuối cùng thuộc cấu hình cuối lưới, không phải cấu hình tốt nhất. Hậu quả: các dòng `stage=meta` trong `results/baselines_*.csv` (itemknn, ease, lightgcn, gru4rec, sasrec…) báo số của cấu hình cuối, và file contract dùng cho reranker (meta) sai cấu hình.
+- **Không bị ảnh hưởng:** việc chọn cấu hình (dùng `NDCG@20` tính ngay trong vòng lặp), bảng `tuning_*.csv`, mọi dòng `stage=val` (refit cấu hình tốt nhất) và `summary` val.
+- **Sửa:** ghi ra file tạm, chỉ cấu hình tốt nhất được đổi tên thành file contract; thêm `refresh_meta` (`run_baselines.py --refresh-meta`) để dựng lại dòng meta + file topk meta của cấu hình đã chọn (epoch cố định, không đụng val/test). Đã chạy lại cho mọi model.
+
+## D-017 – Quyết định/lệch plan trong Phase 3 (2026-12-18)
+**Nhánh 1 – CA-LightGCN (`models/lightgcn_ca.py`)**
+- Điểm = cosine (user, item) chia τ=0,15; loss softmax lấy mẫu (64 negative, 25% hard negative = rating ≤2 của chính user nếu có), trọng số `w_ui`. Item không có cạnh nào trong fit (cold) dùng *chỉ* e⁰ (không có tín hiệu lan truyền) và e^ID bị buộc = 0.
+- **ID-dropout phải mô phỏng đúng trạng thái cold (`cold_sim`).** Bản đúng-plan (v1: chỉ zero e^ID của item bị drop, item vẫn nhận lan truyền) cho Recall@20 cold-item = 0,068 ≈ ngẫu nhiên (0,062): lúc train item bị drop vẫn có láng giềng, lúc chấm cold thì không. v2: item bị drop cũng bị cắt khỏi lan truyền (final = e⁰), đúng như khi chấm → 0,287. **Công khai:** v2 được thiết kế *sau khi* đã thấy số cold của v1 (đích cold mang tính test, protocol cold train một lần). Lý do sửa là cơ chế, không phải dò siêu tham số trên đích; p=0,2 giữ nguyên, các biến thể A1/A2 chỉ báo cáo. Số v1 lưu ở `results/cold_item_ml-1m_v1_as_planned.csv`. Chưa có tập dev cold độc lập (GTS meta chỉ có 3 user có target phim mới) → cần tạo cold-dev từ stage meta nếu muốn tune thêm.
+- Lưới tuning thu gọn: lr=5e-3, layers∈{2,3} (v1 cho thấy lr/layers phẳng: NDCG@20 meta 0,0737–0,0743).
+
+**Nhánh 2 – SASRec-CL (`models/sasrec_cl.py`, `augment/coserec.py`)**
+- Item = `e_ID·m_i + W t_i`; rating embedding cộng vào đầu vào; token Mask = item 0/rating 0 (encoder coi như padding, giữ vị trí); item chèn vào (Insert) kế thừa rating của item đứng trước. Gate `e_u` (LSTUR) **chưa làm** (tùy chọn theo D-005); A9 (xử lý rating 3) để Phase 6.
+- Loss đối nghịch β=0,1 theo plan làm *giảm* NDCG@20 meta LOO từ 0,2075 → 0,1732; quét β∈{0,01; 0,03; 0,1} và chọn trên meta → β=0,01. Biến thể không CL (`sasrec_cl_b0`) giữ làm ablation A5.
+
+**Nhánh 3 – Rocchio (`models/content_rocchio.py`, `eval/cold.py`)**
+- `λ_pop`, `γ` tuning trên **meta của user warm** (không dùng đích cold): tối ưu λ=0,8, γ=0,15 (λ=0,05 mặc định của plan quá nhỏ, cho 0,023 vs 0,042). Báo cả `plan_default` lẫn `meta_tuned` trong `results/cold_user_*.csv`. Thử chuẩn hoá z-score hai thành phần: không hơn (0,0417 vs 0,0420) nên bỏ.
+- Bộ lọc ràng buộc + nới lỏng xếp hạng theo *mức nới đầu tiên mà item thỏa* rồi theo điểm → luôn đủ K và khớp chặt luôn đứng trước (có test).
+- **Tiêu chí 3.5 "vượt Genre-Pop ở n_obs=0" KHÔNG đạt** (Rocchio 0,124 vs Genre-Pop 0,155 NDCG@20): trên ML-1M popularity chi phối, nội dung gần như không thêm thông tin ngoài "phổ biến trong thể loại". Genre-Pop định nghĩa lại là "phim phổ biến nhất có ≥1 thể loại khai báo" (bản đếm số thể loại khớp trước cho 0,073, quá yếu để làm baseline). Nội dung vẫn có giá trị cho cold-item (KB4) và làm feature cho fusion (Phase 4).
+- Cold-user: 5 positive onboarding bị loại khỏi target; `exclude_cold_user` mask mọi item đã chấm.
+
+**Xuất nhánh (3.7):** chỉ xuất `topk` top-100 (contract); file `artifacts/scores/*_cand.parquet` phụ thuộc tập union candidate nên làm ở 4.1 qua `Recommender.score`. Stage `test` được refit + xuất topk bằng cấu hình đã chọn ở val, **không tính metric nào với target test**.
+
+## D-018 – Protocol `cold_dev` và kết luận cho 3.5 (2026-12-18)
+- **`splits/cold_dev` (mới, `make data`/`recsys.data.split --protocols cold_dev`):** bản sinh đôi của protocol cold để tune thành phần cold-start mà không chạm đích cold. Vũ trụ = sự kiện có `ts` < mốc T1 của GTS meta, bỏ mọi thực thể của split cold thật (cold item/user thật không xuất hiện), giữ user có ≥10 positive; vẽ lại 325 cold item / 416 cold user (seed+1), `pos_rank_from_end` tính lại trong vũ trụ này. Dựng lại split cold thật: **file giống hệt trước đó** (so sánh từng parquet). Có test (`tests/test_cold_dev.py`): rời nhau, không có gì sau cắt meta.
+- **Xác nhận độc lập cho CA-LightGCN (D-017):** trên cold-dev, v1 (không `cold_sim`) Recall@20 = 0,067 ≈ ngẫu nhiên (0,067); v2 = 0,277 (BGE-KNN 0,193); p=0,5 cho 0,281 (không khác p=0,2 đáng kể → giữ 0,2); A2 (không ID-dropout) 0,232; A1 (không content) = MostPop 0,039. Tức lỗi v1 và bản sửa tái lập trên dữ liệu mà tôi chưa từng nhìn khi thiết kế.
+- **Nhánh 3 trên cold-dev (NDCG@20, n_obs 0/1/3/5):** MostPop 0,151, Genre-Pop 0,149, Rocchio(λ=0,8) 0,134–0,139. Thử thêm bộ chấm `pop + w·z(cos)` (có/không cộng thưởng thể loại khai báo, có/không q0, γ∈{0;0,15}, w∈{0…0,8}): không biến thể nào vượt MostPop/Genre-Pop; w>0 chỉ đổi độ chính xác lấy đa dạng (n_obs=5: w=0 → NDCG 0,147, Coverage@10 0,004; w=0,8 → NDCG 0,041, Coverage 0,093, tail 10%). Cùng chiều với đích cold thật (Genre-Pop 0,155 > Rocchio 0,124).
+- **Kết luận 3.5:** tiêu chí "vượt Genre-Pop ở n_obs=0" không đạt được bằng cách chỉnh nhánh nội dung; trên ML-1M user mới chủ yếu xem phim phổ biến nên popularity gần tối ưu theo NDCG. Đề xuất sửa tiêu chí thành: (i) luôn trả đủ K, (ii) NDCG không kém Genre-Pop quá một ngưỡng cho trước khi bật chế độ đa dạng (w nhỏ), (iii) nhánh đóng góp ở fusion (Phase 4/A10). **Trạng thái: Pending – cần nhóm xác nhận.**
+
+## D-019 – Độ bền theo seed trên val (2026-12-18)
+Chạy lại 5 seed (2026–2030) các cấu hình đã chọn ở meta/val (epoch cố định), chỉ trên **val**; so sánh có ghép cặp theo user (bootstrap 2000 lần, khoảng 95%). Script `scripts/run_seeds.py`, kết quả `results/seeds_ml-1m_{gts,loo}[_summary].csv`.
+- **LOO, NDCG@20 (mean ± std):** LightGCN 0,0705 ± 0,0004; CA-LightGCN 0,0717 ± 0,0011; SASRec 0,1935 ± 0,0199; SASRec-CL 0,2043 ± 0,0027; SASRec-CL-b0 0,2041 ± 0,0013.
+  - SASRec-CL − SASRec = +0,0108 [+0,0081; +0,0135] (có ý nghĩa; phần lớn nhờ std giảm 0,0199 → 0,0027). Recall@20 tail 0,17 → 0,21, Coverage@10 0,60 → 0,67.
+  - SASRec-CL − SASRec-CL-b0 = +0,0002 [−0,0016; +0,0018] (không khác biệt). CA-LightGCN − LightGCN = +0,0012 [−0,0018; +0,0042] (không khác biệt).
+- **GTS, NDCG@20:** LightGCN 0,1472 ± 0,0011; CA-LightGCN 0,1357 ± 0,0020; SASRec 0,1215 ± 0,0050; SASRec-CL 0,1105 ± 0,0085; SASRec-CL-b0 0,1160 ± 0,0110.
+  - CA-LightGCN − LightGCN = −0,0115 [−0,0254; +0,0012]; SASRec-CL − SASRec = −0,0110 [−0,0262; +0,0036]; SASRec-CL − b0 = −0,0055 [−0,0176; +0,0065]: đều không có ý nghĩa.
+  - Đổi lại, Coverage@10 tăng mạnh (LightGCN 0,066 → CA 0,220; SASRec 0,040 → CL 0,203) và Recall@20 tail từ ≈0 lên 0,009 (CA) / 0,016 (CL).
+- **Kết luận:** nhánh content/CL không thắng rõ về NDCG; giá trị nằm ở độ ổn định (LOO) và độ phủ/đuôi (GTS). Phương sai seed ở GTS lớn (std SASRec 0,005–0,011) nên không diễn giải chênh lệch nhỏ giữa các SASRec. Chỉ số trên val, chưa chạm test. **Trạng thái: Pending – cần nhóm xác nhận.**

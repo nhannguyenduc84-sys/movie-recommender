@@ -125,13 +125,37 @@ def split_loo(ctx: Ctx):
 
 
 def split_cold(ctx: Ctx, frac=0.10, n_obs_list=(0, 1, 3, 5)):
-    rng = np.random.default_rng(ctx.cfg["seed"])
-    inter, items = ctx.inter, ctx.items
-    d = ctx.out / "splits/cold"
+    return _cold_core(ctx, ctx.inter, "cold", ctx.cfg["seed"], frac, n_obs_list)
+
+
+def split_cold_dev(ctx: Ctx, frac=0.10, n_obs_list=(0, 1, 3, 5)):
+    """Development twin of the cold protocol (`splits/cold_dev`), used to tune cold-start components without touching
+    the cold targets.  Universe = events strictly before the GTS meta cut T1 (nothing after meta's fit), minus every
+    entity of the real cold split (its cold items / cold users never appear), users with >= 10 positives left.
+    Entities are re-drawn with seed+1; `pos_rank_from_end` is recomputed inside this universe."""
+    real = ctx.out / "splits/cold"
+    assert (real / "cold_items.parquet").exists(), "build the real cold split first"
+    T1 = int(ctx.inter.ts.quantile(ctx.cfg["gts_quantiles"][0]))
+    bad_i = pd.read_parquet(real / "cold_items.parquet").item_idx.to_numpy()
+    bad_u = pd.read_parquet(real / "cold_users.parquet").user_idx.to_numpy()
+    inter = ctx.inter[(ctx.inter.ts < T1) & ~ctx.inter.item_idx.isin(bad_i) & ~ctx.inter.user_idx.isin(bad_u)].copy()
+    npos = inter[inter.label == "pos"].groupby("user_idx").size()
+    inter = inter[inter.user_idx.isin(npos.index[npos >= 10])].copy()
+    pos = inter.label == "pos"
+    inter["pos_rank_from_end"] = 0
+    inter.loc[pos, "pos_rank_from_end"] = inter[pos].groupby("user_idx").cumcount(ascending=False) + 1
+    assert inter.ts.max() < T1
+    return _cold_core(ctx, inter, "cold_dev", ctx.cfg["seed"] + 1, frac, n_obs_list)
+
+
+def _cold_core(ctx: Ctx, inter: pd.DataFrame, protocol: str, seed: int, frac, n_obs_list):
+    rng = np.random.default_rng(seed)
+    items = ctx.items
+    d = ctx.out / "splits" / protocol
     # ---- cold items: 10% of eval catalog, drawn from items with >=5 positives, stratified by 5 pop quantiles
     posn = inter[inter.label == "pos"].groupby("item_idx").size()
     elig = posn[posn >= 5]
-    n_cat = int(items.in_eval_catalog.sum())
+    n_cat = int(items.in_eval_catalog[items.item_idx.isin(inter.item_idx.unique())].sum())
     n_ci = int(round(frac * n_cat))
     strat = pd.qcut(elig.rank(method="first"), 5, labels=False)
     ci = []
@@ -185,7 +209,7 @@ def split_cold(ctx: Ctx, frac=0.10, n_obs_list=(0, 1, 3, 5)):
     tcu = pd.DataFrame(tcu_rows)
     tcu["rank_after_onboarding"] = (tcu.groupby("user_idx").cumcount() + 1).astype("int16")
     # fit-time statistics come only from `fit`; main stage = test with cold-item target; val_warm kept alongside
-    s = finalize(ctx, "cold", "test", fit, tci, exclude_extra=extra,
+    s = finalize(ctx, protocol, "test", fit, tci, exclude_extra=extra,
                  seq_users=np.union1d(tci.user_idx.unique(), U_vw))
     _w(pd.DataFrame({"item_idx": I_cold}), d / "cold_items.parquet")
     _w(pd.DataFrame(cu_rows), d / "cold_users.parquet")
@@ -196,7 +220,7 @@ def split_cold(ctx: Ctx, frac=0.10, n_obs_list=(0, 1, 3, 5)):
     _w(pd.DataFrame({"user_idx": list(ex_cu), "items": list(ex_cu.values())}), d / "exclude_cold_user.parquet")
     # G10: cold entities never in fit
     assert not fit.user_idx.isin(U_cold).any() and not fit.item_idx.isin(I_cold).any()
-    meta = {"protocol": "cold", "dataset": ctx.ds, "seed": ctx.cfg["seed"], "n_cold_items": len(I_cold),
+    meta = {"protocol": protocol, "dataset": ctx.ds, "seed": seed, "n_cold_items": len(I_cold),
             "n_cold_users": len(U_cold), "n_val_warm_users": len(U_vw),
             "n_target_cold_item": len(tci), "n_cold_item_users": int(tci.user_idx.nunique()),
             "n_target_cold_user": len(tcu), "n_cold_users_with_target": int(tcu.user_idx.nunique()),
@@ -209,13 +233,13 @@ def run(ds, protocols):
     ctx = Ctx(ds)
     for p in protocols:
         print(f"[{ds}] {p}")
-        {"gts": split_gts, "loo": split_loo, "cold": split_cold}[p](ctx)
+        {"gts": split_gts, "loo": split_loo, "cold": split_cold, "cold_dev": split_cold_dev}[p](ctx)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--ds", nargs="+", default=["ml-1m"])
-    ap.add_argument("--protocols", nargs="+", default=["gts", "loo", "cold"])
+    ap.add_argument("--protocols", nargs="+", default=["gts", "loo", "cold", "cold_dev"])
     a = ap.parse_args()
     for d in a.ds:
         run(d, a.protocols)

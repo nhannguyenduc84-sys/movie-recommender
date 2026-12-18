@@ -23,13 +23,21 @@ Trạng thái: ☐ chưa · ◐ đang làm · ✅ xong · ⛔ bị chặn. Chi t
 | 2.1 | Recommender + export_topk + evaluator | TV1 | ✅ | `tests/test_eval_metrics.py` (ví dụ tính tay) |
 | 2.2–2.5 | Heuristic, ItemKNN, EASE, BPR-MF, LightGCN, GRU4Rec, SASRec, TF-IDF/BGE-KNN | TV1–3 | ✅ | `src/recsys/models/`; chưa đối chiếu RecBole |
 | 2.6 | Bảng baseline | TV1 | ✅ | `results/baselines_summary.md` (meta/val; test chưa chạy) |
-| 3–6 | 3 nhánh, fusion, LLM, ablation, demo | – | ☐ | xem `TASKS.md` |
+| 3.1 | CA-LightGCN | TV2 | ✅ | `models/lightgcn_ca.py`; D-017 (`cold_sim`) |
+| 3.2 | Cold-item eval | TV2 | ✅ | Recall@20 0,287 vs ngẫu nhiên 0,062 (`results/cold_item_ml-1m.csv`) |
+| 3.3 | Augment CoSeRec-lite | TV3 | ✅ | `augment/coserec.py`, `tests/test_phase3.py` |
+| 3.4 | SASRec-CL | TV3 | ✅ | LOO 0,207 vs 0,200; gate `e_u` chưa làm |
+| 3.5 | Nhánh 3 Rocchio + `recommend_cold` | TV2 | ◐ | luôn đủ K ✓; không vượt Genre-Pop ở n_obs=0 |
+| 3.6 | Cold-user eval | TV2 | ✅ | `results/cold_user_ml-1m.csv` |
+| 3.7 | Xuất topk 3 nhánh × 3 stage | all | ✅ | `artifacts/topk/…`; không tính metric test |
+| 3.8 | Feature freeze | ALL | ☐ | |
+| 4–6 | fusion, LLM, ablation, demo | – | ☐ | xem `TASKS.md` |
 
 ## Mốc
 | Mốc | Mục tiêu | Trạng thái |
 |---|---|---|
 | Schema freeze | cuối tuần 3 | ◐ (code + test xong, chờ nhóm xác nhận) |
-| Feature freeze các nhánh | cuối tuần 8 | ☐ |
+| Feature freeze các nhánh | cuối tuần 8 | ◐ (3.1–3.7 xong, chờ nhóm xác nhận) |
 | Chạy test một lần | tuần 12 | ☐ |
 
 ## Nhật ký thí nghiệm
@@ -59,6 +67,21 @@ Mỗi lần chạy ghi một dòng. `exp_id` khớp `artifacts/metrics/{exp_id}/
 | p2_gts_val_tfidf_knn | 2026-12-18 | tfidf_knn | gts/val | bf21a9 | 2026 | 0.0363 | 0.0416 | không | tune trên meta (D-015) |
 | p2_gts_val_bge_knn | 2026-12-18 | bge_knn | gts/val | bf21a9 | 2026 | 0.0314 | 0.0344 | không | tune trên meta (D-015) |
 | p2_gts_val_random | 2026-12-18 | random | gts/val | bf21a9 | 2026 | 0.0079 | 0.0118 | không | tune trên meta (D-015) |
+| p3_loo_val_lightgcn_ca | 2026-12-18 | lightgcn_ca | loo/val | 707b26 | 2026 | 0.0713 | 0.1765 | không | tune trên meta; D-017 |
+| p3_loo_val_sasrec_cl | 2026-12-18 | sasrec_cl | loo/val | ae3ace | 2026 | 0.2070 | 0.4407 | không | tune trên meta; D-017 |
+| p3_loo_val_sasrec_cl_b0 | 2026-12-18 | sasrec_cl_b0 | loo/val | 8c6d29 | 2026 | 0.2030 | 0.4297 | không | tune trên meta; D-017 |
+| p3_loo_val_content_rocchio | 2026-12-18 | content_rocchio | loo/val | c45d8d | 2026 | 0.0401 | 0.1003 | không | tune trên meta; D-017 |
+| p3_gts_val_lightgcn_ca | 2026-12-18 | lightgcn_ca | gts/val | 707b26 | 2026 | 0.1366 | 0.1681 | không | tune trên meta; D-017 |
+| p3_gts_val_sasrec_cl | 2026-12-18 | sasrec_cl | gts/val | ae3ace | 2026 | 0.1186 | 0.1603 | không | tune trên meta; D-017 |
+| p3_gts_val_sasrec_cl_b0 | 2026-12-18 | sasrec_cl_b0 | gts/val | c2d9e6 | 2026 | 0.1080 | 0.1301 | không | tune trên meta; D-017 |
+| p3_gts_val_content_rocchio | 2026-12-18 | content_rocchio | gts/val | 89af46 | 2026 | 0.1205 | 0.1347 | không | tune trên meta; D-017 |
+| p3_cold_item_random | 2026-12-18 | random | cold/test (item, only) | – | 2026 | 0.0477 | 0.0624 | đích cold, chạy 1 lần | cấu hình cố định từ LOO; D-017 |
+| p3_cold_item_mostpop | 2026-12-18 | mostpop | cold/test (item, only) | – | 2026 | 0.0337 | 0.0330 | đích cold, chạy 1 lần | cấu hình cố định từ LOO; D-017 |
+| p3_cold_item_bge_knn | 2026-12-18 | bge_knn | cold/test (item, only) | – | 2026 | 0.2167 | 0.2813 | đích cold, chạy 1 lần | cấu hình cố định từ LOO; D-017 |
+| p3_cold_item_lightgcn | 2026-12-18 | lightgcn | cold/test (item, only) | – | 2026 | 0.0335 | 0.0466 | đích cold, chạy 1 lần | cấu hình cố định từ LOO; D-017 |
+| p3_cold_item_lightgcn_ca | 2026-12-18 | lightgcn_ca | cold/test (item, only) | – | 2026 | 0.2437 | 0.2866 | đích cold, chạy 1 lần | cấu hình cố định từ LOO; D-017 |
+| p3_cold_item_lightgcn_ca_A2_no_id_dropout | 2026-12-18 | lightgcn_ca_A2_no_id_dropout | cold/test (item, only) | – | 2026 | 0.1504 | 0.1899 | đích cold, chạy 1 lần | cấu hình cố định từ LOO; D-017 |
+| p3_cold_item_lightgcn_ca_A1_no_content | 2026-12-18 | lightgcn_ca_A1_no_content | cold/test (item, only) | – | 2026 | 0.0337 | 0.0330 | đích cold, chạy 1 lần | cấu hình cố định từ LOO; D-017 |
 
 ## Rủi ro đang mở
 | Rủi ro | Mức | Hành động |

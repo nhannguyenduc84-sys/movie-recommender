@@ -25,12 +25,14 @@ def grid(**axes):
 
 def registry():
     from recsys.models.content_knn import BGEKNN, TFIDFKNN
+    from recsys.models.content_rocchio import ContentRocchio
     from recsys.models.heuristic import MostPop, Random, RecentPop
     from recsys.models.knn import EASE, ItemKNN
     R = {"mostpop": (MostPop, [{}]), "recentpop": (RecentPop, [{}]), "random": (Random, [{}]),
          "itemknn": (ItemKNN, grid(k=[20, 50, 100, 200, 400], shrink=[0.0, 10.0])),
          "ease": (EASE, grid(lam=[100.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0])),
-         "bge_knn": (BGEKNN, [{}]), "tfidf_knn": (TFIDFKNN, [{}])}
+         "bge_knn": (BGEKNN, [{}]), "tfidf_knn": (TFIDFKNN, [{}]),
+         "content_rocchio": (ContentRocchio, grid(lam_pop=[0.0, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6, 3.2], gamma=[0.0, 0.15, 0.5]))}
     try:
         from recsys.models.mf_graph import BPRMF, LightGCN
         from recsys.models.sequential import GRU4Rec, SASRec
@@ -38,6 +40,11 @@ def registry():
                   "lightgcn": (LightGCN, grid(layers=[2, 3], lr=[1e-3, 5e-3])),
                   "gru4rec": (GRU4Rec, grid(lr=[1e-3, 3e-3], epochs=[400])),
                   "sasrec": (SASRec, grid(lr=[1e-3, 3e-3], epochs=[400]))})
+        from recsys.models.lightgcn_ca import CALightGCN
+        from recsys.models.sasrec_cl import SASRecCL, SASRecNoCL
+        R.update({"lightgcn_ca": (CALightGCN, grid(lr=[5e-3], layers=[2, 3])),
+                  "sasrec_cl": (SASRecCL, grid(lr=[3e-3], cl_beta=[0.01, 0.03, 0.1], epochs=[400])),
+                  "sasrec_cl_b0": (SASRecNoCL, grid(lr=[1e-3, 3e-3], epochs=[400]))})
     except ImportError:
         pass
     return R
@@ -82,14 +89,18 @@ def run_protocol(ds: str, protocol: str, models: list[str] | None = None, out_di
             t = time.time()
             m = _fit_meta(cls, {**cfg, "seed": seed} if "seed" in cls.DEFAULTS else cfg, base / "meta", protocol)
             tp = out_dir.parent / "artifacts/topk" / name / f"{protocol}_meta.parquet"
-            export_topk(m, base / "meta", tp)
-            S, _ = evaluate(tp, base / "meta")
+            tmp = tp.with_name(f"{protocol}_meta.tmp.parquet")       # only the BEST config may become the contract file
+            export_topk(m, base / "meta", tmp)
+            S, _ = evaluate(tmp, base / "meta")
             be = getattr(m, "best_epoch", None)
             tune.append({"dataset": ds, "protocol": protocol, "model": name, "cfg": json.dumps(cfg, sort_keys=True),
                          "best_epoch": be, "NDCG@20": S["NDCG@20"], "Recall@20": S["Recall@20"], "sec": round(time.time() - t, 1)})
             print(f"[{ds}/{protocol}] meta {name} {cfg} best_epoch={be} NDCG@20={S['NDCG@20']:.4f}", flush=True)
             if best is None or S["NDCG@20"] > best[0]:
                 best = (S["NDCG@20"], cfg, be, tp)
+                tmp.replace(tp)
+            else:
+                tmp.unlink()
         _, cfg, be, tp = best
         for v in variants:
             S, _ = evaluate(tp, base / "meta", variant=v)
@@ -108,6 +119,35 @@ def run_protocol(ds: str, protocol: str, models: list[str] | None = None, out_di
         _merge(out_dir / f"baselines_{ds}_{protocol}.csv", rows)
         _merge(out_dir / f"tuning_{ds}_{protocol}.csv", tune)
     return pd.DataFrame(rows), pd.DataFrame(tune)
+
+
+def refresh_meta(ds: str, protocol: str, models: list[str] | None = None, out_dir: Path | None = None):
+    """Rebuild the meta rows and artifacts/topk/{model}/{protocol}_meta.parquet of the SELECTED config (fixed epochs, no
+    early stopping, no val/test access).  Needed once because an earlier runner version left the topk file of the last
+    grid config (not the best one) in place; the val rows and the tuning table were never affected."""
+    out_dir = out_dir or ROOT / "results"
+    path = out_dir / f"baselines_{ds}_{protocol}.csv"
+    old = pd.read_csv(path)
+    sel = old[(old.stage == "val") & (old.variant == "all")]
+    R = registry(); base = processed(ds) / "splits" / protocol
+    variants = ["all", "next"] if protocol == "gts" else ["all"]
+    rows = []
+    for r in sel.itertuples():
+        if models and r.model not in models:
+            continue
+        cls = R[r.model][0]; cfg = json.loads(r.cfg)
+        c = {**cfg, "seed": int(r.seed)} if "seed" in cls.DEFAULTS else dict(cfg)
+        if pd.notna(r.best_epoch):
+            c["epochs"] = int(r.best_epoch)
+        m = cls(**c).fit(base / "meta")
+        tp = out_dir.parent / "artifacts/topk" / r.model / f"{protocol}_meta.parquet"
+        export_topk(m, base / "meta", tp)
+        for v in variants:
+            S, _ = evaluate(tp, base / "meta", variant=v)
+            rows.append(_row(ds, protocol, "meta", r.model, cfg, v, S, int(r.seed), {"best_epoch": r.best_epoch}))
+        print(f"[{ds}/{protocol}] refreshed meta {r.model}", flush=True)
+    keep = old[~((old.stage == "meta") & old.model.isin({x["model"] for x in rows}))]
+    pd.concat([keep, pd.DataFrame(rows)], ignore_index=True).to_csv(path, index=False)
 
 
 def final_test(ds: str, protocol: str, models: list[str] | None = None, seeds=(2026, 2027, 2028, 2029, 2030),
