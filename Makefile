@@ -1,4 +1,4 @@
-.PHONY: setup test lint eda data
+.PHONY: setup test lint eda data lock
 setup:
 	uv venv --python 3.10 .venv && uv pip install -p .venv -e ".[dev]"
 test:
@@ -12,3 +12,7 @@ eda:
 DS ?= ml-1m
 data:
 	.venv/bin/python scripts/make_data.py --ds $(DS)
+
+# Regenerate uv.lock after editing pyproject.toml dependencies (commit the result)
+lock:
+	uv lock

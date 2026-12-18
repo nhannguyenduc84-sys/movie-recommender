@@ -4,7 +4,7 @@
 Nguồn sự thật: `IMPLEMENTATION_PLAN.md` (spec), `TASKS.md` (việc & thứ tự), `DECISION.md` (quyết định), `STATUS.md` (hiện trạng), `TRACKING.md` (theo dõi tiến độ & thí nghiệm). Đọc `STATUS.md` đầu mỗi phiên.
 
 ## Lệnh
-- `make setup` – tạo `.venv` (uv, Python 3.10) và cài gói; `make test` – pytest; `make lint` – ruff; `make eda` – EDA ML-1M; `make data DS=ml-1m` – chạy cả pipeline Phase 1 (parse→TMDB→core→embedding→split→gates).
+- `make setup` – tạo `.venv` (uv, Python 3.10) và cài gói; `make test` – pytest; `make lint` – ruff; `make eda` – EDA ML-1M; `make data DS=ml-1m` – chạy cả pipeline Phase 1 (parse→TMDB→core→embedding→split→gates); `make lock` – cập nhật `uv.lock` sau khi đổi dependency (CI dùng `--frozen`). Mô tả dữ liệu: `docs/data.md`.
 - Chạy Python bằng `.venv/bin/python`. Dùng `-I` khi đọc dữ liệu tải về/không tin cậy.
 
 ## Quy tắc bắt buộc

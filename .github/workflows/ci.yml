@@ -1,0 +1,27 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install from uv.lock (dev extra only, no torch)
+        run: uv sync --frozen --extra dev
+      - name: Lock file is up to date
+        run: uv lock --check
+      - name: Ruff
+        run: uv run --frozen ruff check src tests scripts
+      - name: Pytest (data gates skip themselves when data/ is absent)
+        run: uv run --frozen pytest -q

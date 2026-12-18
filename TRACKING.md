@@ -7,7 +7,7 @@ Trạng thái: ☐ chưa · ◐ đang làm · ✅ xong · ⛔ bị chặn. Chi t
 |---|---|---|---|---|
 | 0.1 | Tải dữ liệu thô | TV1 | ✅ | md5 khớp |
 | 0.2 | TMDB key + `.env` | TV2 | ✅ | v3 và v4 đều 200 |
-| 0.3 | Repo, Makefile, test | TV1 | ✅ | ruff đã cài; chưa có CI workflow |
+| 0.3 | Repo, Makefile, test | TV1 | ✅ | ruff; CI `.github/workflows/ci.yml` (ruff + pytest, `uv sync --frozen`) và `uv.lock`, `.python-version` 3.10 đã có (chưa chạy trên GitHub) |
 | 0.4 | EDA ML-1M | TV3 | ✅ | `reports/eda_ml1m.md` |
 | 0.5 | Config chung | ALL | ✅ | `configs/data/*.yaml` |
 | 1.1 | Parse MovieLens | TV1 | ✅ | ml-1m + ml-100k |

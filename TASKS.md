@@ -8,7 +8,7 @@ Ký hiệu: **TV1** = Data & Eval · **TV2** = Graph & Content · **TV3** = Sequ
 |---|---|---|---|
 | ✅ 0.1 | Tải dữ liệu thô (ml-1m, ml-100k, ml-32m → chỉ lấy `links.csv`, `movies.csv`), kiểm md5 | TV1 | `data/raw/*` đủ file; md5 khớp trang GroupLens |
 | ✅ 0.2 | Đăng ký TMDB API key, tạo `.env` | TV2 | `curl /movie/603` trả JSON |
-| ✅ 0.3 | Tạo repo theo Phần 6, `pyproject`/lock, Makefile, ruff, pytest CI | TV1 | 3 người chạy `make setup && make test` được |
+| ✅ 0.3 | Tạo repo theo Phần 6, `pyproject`/lock, Makefile, ruff, pytest CI (đã thêm `.github/workflows/ci.yml`, `uv.lock`) | TV1 | 3 người chạy `make setup && make test` được |
 | ✅ 0.4 | EDA ML-1M: phân bố rating, n_u, popularity (long-tail), rating theo tháng, tỷ lệ cùng giây, độ thưa | TV3 | `reports/eda_ml1m.md`; xác nhận gate G1 (1,000,209 dòng) |
 | ✅ 0.5 | Chốt config chung (seed=2026, weights, max_len, min_pos=5) | [ALL] | `configs/data/*.yaml` đã merge |
 

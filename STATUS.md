@@ -21,7 +21,9 @@
 
 ## Việc còn mở
 - 1.4: đã xong `ml-1m` (còn 8 phim `none` giữ ở dạng `ml_only`); `ml-100k` (79 dòng) không bắt buộc vì chỉ dùng để debug/smoke test.
-- Chưa có CI workflow (`.github/workflows/ci.yml`); `src/recsys/data/loaders.py` sẽ viết ở đầu Phase 2 khi cài `torch`.
+- CI (`.github/workflows/ci.yml`) + `uv.lock` đã thêm, đã mô phỏng cục bộ không có dữ liệu (ruff sạch, test skip), nhưng chưa chạy trên GitHub. Sau khi đổi dependency chạy `make lock` và commit `uv.lock`.
+- `src/recsys/data/loaders.py` sẽ viết ở đầu Phase 2 (torch đã có trong `.venv`).
+- Tài liệu dữ liệu: `docs/data.md`.
 - `overview_vi` đang rỗng (chỉ hiển thị app; fetch ở Phase 6).
 - Key TMDB từng xuất hiện trong hội thoại → nên tạo lại key nếu chia sẻ log.
 
