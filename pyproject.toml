@@ -9,7 +9,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
-ml = ["torch", "sentence-transformers"]
+ml = ["torch", "sentence-transformers", "scikit-learn"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -22,7 +22,7 @@ where = ["src"]
 line-length = 120
 
 [tool.ruff.lint]
-ignore = ["E501", "E701", "E702", "E731", "E741", "C408", "RUF046", "SIM115", "I001"]
+ignore = ["E501", "E701", "E702", "E731", "E741", "C408", "RUF046", "RUF012", "RUF059", "SIM115", "I001"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

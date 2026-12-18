@@ -29,12 +29,12 @@ Ký hiệu: **TV1** = Data & Eval · **TV2** = Graph & Content · **TV3** = Sequ
 ## Phase 2 – Evaluator & baselines (tuần 3–5) → 1.7
 | # | Việc | Người | Xong khi |
 |---|---|---|---|
-| 2.1 | `Recommender` base + `export_topk` + evaluator full-ranking + metrics (+ longtail, coverage) | TV1 | unit test metric khớp ví dụ tính tay |
-| 2.2 | MostPop, RecentPop, ItemKNN, EASE | TV1 → 2.1 | topk + metric trên meta/val |
-| 2.3 | BPR-MF, LightGCN (ID) | TV2 → 2.1 | như trên |
-| 2.4 | GRU4Rec, SASRec | TV3 → 2.1, 1.9 | đối chiếu độ lớn với văn liệu (LOO) |
-| 2.5 | TF-IDF-KNN, BGE-KNN | TV2 → 1.6 | |
-| 2.6 | Bảng baseline `results/baselines_{gts,loo}.csv` | TV1 | tune trên meta, chọn trên val |
+| ✅ 2.1 | `Recommender` base + `export_topk` + evaluator full-ranking + metrics (+ longtail, coverage) | TV1 | unit test metric khớp ví dụ tính tay |
+| ✅ 2.2 | MostPop, RecentPop, ItemKNN, EASE | TV1 → 2.1 | topk + metric trên meta/val |
+| ✅ 2.3 | BPR-MF, LightGCN (ID) | TV2 → 2.1 | như trên |
+| ✅ 2.4 | GRU4Rec, SASRec | TV3 → 2.1, 1.9 | đối chiếu độ lớn với văn liệu (LOO) — ◐ chưa đối chiếu RecBole; xem STATUS |
+| ✅ 2.5 | TF-IDF-KNN, BGE-KNN | TV2 → 1.6 | |
+| ✅ 2.6 | Bảng baseline `results/baselines_{gts,loo}.csv` | TV1 | tune trên meta, chọn trên val |
 
 ## Phase 3 – Ba nhánh (tuần 5–8) → Phase 2
 | # | Việc | Người | Xong khi |

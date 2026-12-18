@@ -1,6 +1,6 @@
 # STATUS – cập nhật 2026-12-18
 
-**Giai đoạn hiện tại:** Phase 1 (data pipeline) hoàn tất (kể cả duyệt tay 1.4 cho `ml-1m`). Sẵn sàng bắt đầu Phase 2 sau khi nhóm xác nhận schema freeze.
+**Giai đoạn hiện tại:** Phase 2 (evaluator + baselines) hoàn tất trên ML-1M (meta/val; **test chưa chạy**). Phase 1 xong, kể cả duyệt tay 1.4 cho `ml-1m`. Bước tiếp: Phase 3 (ba nhánh), sau khi nhóm xác nhận schema freeze.
 
 ## Đã xong
 - **Phase 0:** dữ liệu thô, `.env`, repo/Makefile/test, EDA (`reports/eda_ml1m.md`).
@@ -27,5 +27,34 @@
 - `overview_vi` đang rỗng (chỉ hiển thị app; fetch ở Phase 6).
 - Key TMDB từng xuất hiện trong hội thoại → nên tạo lại key nếu chia sẻ log.
 
-## Tiếp theo (Phase 2)
-2.1 `Recommender` base + evaluator full-ranking + metrics (TV1) → 2.2–2.5 baselines song song (TV1/TV2/TV3). Đọc "Quy ước dữ liệu" trong `DECISION.md` (D-009…D-012) trước khi code.
+## Phase 2 – kết quả (ML-1M, val, user warm, full-ranking, seed 2026)
+Chi tiết: `results/baselines_summary.md`; log tuning: `results/tuning_*.csv`. Cách chạy: `make baselines`.
+
+| Model | LOO NDCG@20 | LOO Recall@20 | GTS NDCG@20 (val, 490 user) |
+|---|---|---|---|
+| SASRec | 0.1998 | 0.4218 | 0.1244 |
+| GRU4Rec | 0.1993 | 0.4246 | 0.1145 |
+| EASE | 0.0879 | 0.2131 | 0.1455 |
+| LightGCN (ID) | 0.0706 | 0.1772 | **0.1475** |
+| BPR-MF | 0.0692 | 0.1710 | 0.1412 |
+| ItemKNN | 0.0686 | 0.1707 | 0.1383 |
+| MostPop | 0.0356 | 0.0930 | 0.1216 |
+| TF-IDF-KNN / BGE-KNN | 0.0251 / 0.0144 | 0.0585 / 0.0376 | 0.0363 / 0.0314 |
+| RecentPop / Random | 0.0196 / 0.0020 | 0.0517 / 0.0065 | 0.1204 / 0.0079 |
+
+Nhận xét (chỉ là quan sát trên 1 seed, chưa có kiểm định):
+- **LOO:** mô hình tuần tự (SASRec, GRU4Rec) gấp ~2,3 lần EASE. Một phần do người dùng chấm theo từng loạt: Recall@20 khi target cùng giây với sự kiện cuối là 0,55 (GRU4Rec) so với 0,33 khác giây; nhưng ngay cả khác giây vẫn cao hơn EASE (0,19). Cả hai model chạm hoặc gần trần epoch cũ, đã nâng lên 400.
+- **GTS:** mọi model CF và MostPop nằm sát nhau; chênh lệch trong khoảng nhiễu (chỉ 378/490 user warm). RecentPop không hơn MostPop trên ML-1M. Mô hình tuần tự *kém* hơn CF trên GTS vì cửa sổ target dài, không phải "next item".
+- **Long-tail:** MostPop/EASE gần như không gợi ý được phim đuôi (Recall@20 tail ≈ 0–0,01 trên LOO); SASRec/GRU4Rec 0,18–0,19, LightGCN 0,04. Đây là chỗ nhánh nội dung (Phase 3) có thể thắng.
+- Content-only (TF-IDF, BGE) yếu hơn MostPop về NDCG nhưng Coverage cao; chỉ có ý nghĩa làm đặc trưng/cold-start.
+
+Lưu ý quan trọng: **D-014** – phát hiện và sửa lỗi thứ tự trong cùng giây (sắp theo `movie_id` làm lộ tín hiệu giả cho model tuần tự). Dữ liệu đã build lại; kết quả cũ trước D-014 vô hiệu.
+
+## Việc còn mở của Phase 2
+- ItemKNN chọn k nhỏ nhất của lưới (20) → có thể thử k=10. Chưa đối chiếu SASRec/LightGCN với RecBole.
+- Bảng test (5 seed) chưa chạy, sẽ chạy ở Phase 6 qua `--final-test --i-know-test-runs-once`.
+- Khoảng tin cậy bootstrap và Wilcoxon chưa làm (Phase 6.3); với GTS chỉ 378/490 user nên kết luận về thứ hạng model chưa chắc chắn.
+- Chưa đánh giá cold-item/cold-user cho Random/Content-KNN (thuộc 3.2/3.6).
+
+## Tiếp theo (Phase 3)
+3.1 CA-LightGCN (TV2), 3.3–3.4 augment + SASRec-CL (TV3), 3.5 nhánh Rocchio (TV2). Đọc D-014/D-015 trong `DECISION.md` trước.

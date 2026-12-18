@@ -20,7 +20,10 @@ Trạng thái: ☐ chưa · ◐ đang làm · ✅ xong · ⛔ bị chặn. Chi t
 | 1.8 | Thống kê theo stage | TV1 | ✅ | item/user stats, graph, cooc, neighbors |
 | 1.9 | seq_train/seq_eval | TV3 | ✅ | left-pad, max_len 200 (ML-1M) / 50 (ML-100K) |
 | 1.10 | Test rò rỉ + freeze schema | TV1 | ✅ | 26 test pass + negative control; chờ nhóm xác nhận freeze |
-| 2–6 | Baseline, 3 nhánh, fusion, LLM, ablation, demo | – | ☐ | xem `TASKS.md` |
+| 2.1 | Recommender + export_topk + evaluator | TV1 | ✅ | `tests/test_eval_metrics.py` (ví dụ tính tay) |
+| 2.2–2.5 | Heuristic, ItemKNN, EASE, BPR-MF, LightGCN, GRU4Rec, SASRec, TF-IDF/BGE-KNN | TV1–3 | ✅ | `src/recsys/models/`; chưa đối chiếu RecBole |
+| 2.6 | Bảng baseline | TV1 | ✅ | `results/baselines_summary.md` (meta/val; test chưa chạy) |
+| 3–6 | 3 nhánh, fusion, LLM, ablation, demo | – | ☐ | xem `TASKS.md` |
 
 ## Mốc
 | Mốc | Mục tiêu | Trạng thái |
@@ -34,7 +37,28 @@ Mỗi lần chạy ghi một dòng. `exp_id` khớp `artifacts/metrics/{exp_id}/
 
 | exp_id | Ngày | Model | Protocol/Stage | Config hash | Seed | NDCG@20 | Recall@20 | Test? | Ghi chú |
 |---|---|---|---|---|---|---|---|---|---|
-| | | | | | | | | | |
+| p2_loo_val_sasrec | 2026-12-18 | sasrec | loo/val | cb26d7 | 2026 | 0.1998 | 0.4218 | không | tune trên meta (D-015) |
+| p2_loo_val_gru4rec | 2026-12-18 | gru4rec | loo/val | cb26d7 | 2026 | 0.1993 | 0.4246 | không | tune trên meta (D-015) |
+| p2_loo_val_ease | 2026-12-18 | ease | loo/val | eaed9c | 2026 | 0.0879 | 0.2131 | không | tune trên meta (D-015) |
+| p2_loo_val_lightgcn | 2026-12-18 | lightgcn | loo/val | 64cf2e | 2026 | 0.0706 | 0.1772 | không | tune trên meta (D-015) |
+| p2_loo_val_bpr_mf | 2026-12-18 | bpr_mf | loo/val | 06cc81 | 2026 | 0.0692 | 0.1710 | không | tune trên meta (D-015) |
+| p2_loo_val_itemknn | 2026-12-18 | itemknn | loo/val | 985cde | 2026 | 0.0686 | 0.1707 | không | tune trên meta (D-015) |
+| p2_loo_val_mostpop | 2026-12-18 | mostpop | loo/val | bf21a9 | 2026 | 0.0356 | 0.0930 | không | tune trên meta (D-015) |
+| p2_loo_val_tfidf_knn | 2026-12-18 | tfidf_knn | loo/val | bf21a9 | 2026 | 0.0251 | 0.0585 | không | tune trên meta (D-015) |
+| p2_loo_val_recentpop | 2026-12-18 | recentpop | loo/val | bf21a9 | 2026 | 0.0196 | 0.0517 | không | tune trên meta (D-015) |
+| p2_loo_val_bge_knn | 2026-12-18 | bge_knn | loo/val | bf21a9 | 2026 | 0.0144 | 0.0376 | không | tune trên meta (D-015) |
+| p2_loo_val_random | 2026-12-18 | random | loo/val | bf21a9 | 2026 | 0.0020 | 0.0065 | không | tune trên meta (D-015) |
+| p2_gts_val_lightgcn | 2026-12-18 | lightgcn | gts/val | 1b0f27 | 2026 | 0.1475 | 0.1715 | không | tune trên meta (D-015) |
+| p2_gts_val_ease | 2026-12-18 | ease | gts/val | 736b14 | 2026 | 0.1455 | 0.1691 | không | tune trên meta (D-015) |
+| p2_gts_val_bpr_mf | 2026-12-18 | bpr_mf | gts/val | 06cc81 | 2026 | 0.1412 | 0.1644 | không | tune trên meta (D-015) |
+| p2_gts_val_itemknn | 2026-12-18 | itemknn | gts/val | b413cc | 2026 | 0.1383 | 0.1531 | không | tune trên meta (D-015) |
+| p2_gts_val_sasrec | 2026-12-18 | sasrec | gts/val | cf5181 | 2026 | 0.1244 | 0.1510 | không | tune trên meta (D-015) |
+| p2_gts_val_mostpop | 2026-12-18 | mostpop | gts/val | bf21a9 | 2026 | 0.1216 | 0.1358 | không | tune trên meta (D-015) |
+| p2_gts_val_recentpop | 2026-12-18 | recentpop | gts/val | bf21a9 | 2026 | 0.1204 | 0.1492 | không | tune trên meta (D-015) |
+| p2_gts_val_gru4rec | 2026-12-18 | gru4rec | gts/val | cf5181 | 2026 | 0.1145 | 0.1324 | không | tune trên meta (D-015) |
+| p2_gts_val_tfidf_knn | 2026-12-18 | tfidf_knn | gts/val | bf21a9 | 2026 | 0.0363 | 0.0416 | không | tune trên meta (D-015) |
+| p2_gts_val_bge_knn | 2026-12-18 | bge_knn | gts/val | bf21a9 | 2026 | 0.0314 | 0.0344 | không | tune trên meta (D-015) |
+| p2_gts_val_random | 2026-12-18 | random | gts/val | bf21a9 | 2026 | 0.0079 | 0.0118 | không | tune trên meta (D-015) |
 
 ## Rủi ro đang mở
 | Rủi ro | Mức | Hành động |

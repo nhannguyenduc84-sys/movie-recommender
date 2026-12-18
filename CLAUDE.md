@@ -4,7 +4,7 @@
 Nguồn sự thật: `IMPLEMENTATION_PLAN.md` (spec), `TASKS.md` (việc & thứ tự), `DECISION.md` (quyết định), `STATUS.md` (hiện trạng), `TRACKING.md` (theo dõi tiến độ & thí nghiệm). Đọc `STATUS.md` đầu mỗi phiên.
 
 ## Lệnh
-- `make setup` – tạo `.venv` (uv, Python 3.10) và cài gói; `make test` – pytest; `make lint` – ruff; `make eda` – EDA ML-1M; `make data DS=ml-1m` – chạy cả pipeline Phase 1 (parse→TMDB→core→embedding→split→gates); `make lock` – cập nhật `uv.lock` sau khi đổi dependency (CI dùng `--frozen`). Mô tả dữ liệu: `docs/data.md`.
+- `make setup` – tạo `.venv` (uv, Python 3.10) và cài gói; `make test` – pytest; `make lint` – ruff; `make eda` – EDA ML-1M; `make data DS=ml-1m` – chạy cả pipeline Phase 1 (parse→TMDB→core→embedding→split→gates); `make lock` – cập nhật `uv.lock` sau khi đổi dependency (CI dùng `--frozen`). `make baselines DS=ml-1m` – Phase 2: tune trên meta, chấm val (KHÔNG chạy test). Mô tả dữ liệu: `docs/data.md`.
 - Chạy Python bằng `.venv/bin/python`. Dùng `-I` khi đọc dữ liệu tải về/không tin cậy.
 
 ## Quy tắc bắt buộc
@@ -23,6 +23,7 @@ Nguồn sự thật: `IMPLEMENTATION_PLAN.md` (spec), `TASKS.md` (việc & thứ
 - Đọc dữ liệu qua `data/processed/{ds}/splits/{gts|loo|cold}/{meta|val|test}/` (fit/target/exclude/item_stats/user_stats/graph_edges/seq_*/item_neighbors). Không tự tính lại thống kê từ `interactions.parquet` toàn cục.
 - Metric chính lọc `target.user_type == "warm"`; `natural_cold` dành cho KB1; `sparse` (1–4 sự kiện) báo riêng.
 - `item_idx` bắt đầu từ 1 (0 = padding); `user_idx` từ 0. Embedding `item_content_bge-m3.npy` index trực tiếp bằng `item_idx`.
+- Thứ tự trong cùng giây phá hòa bằng hash tất định, không theo `movie_id` (D-014). Baseline/model: `recsys.models.*` kế thừa `Recommender`; đánh giá chỉ qua `recsys.eval` (`export_topk` → `evaluate`). Early stopping chỉ dùng target của stage `meta` (D-015); test chạy qua `--final-test --i-know-test-runs-once`.
 - `pytest` (tests/test_data_gates.py) phải xanh sau mọi thay đổi pipeline dữ liệu.
 
 ## Bố cục

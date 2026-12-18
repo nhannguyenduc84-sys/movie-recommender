@@ -17,3 +17,15 @@ Trạng thái: **Accepted** | **Pending** | **Superseded**. Thêm quyết địn
 | D-011 | 2026-12-18 | `exclude.parquet` chỉ có user có target; cold dùng thêm `exclude_cold_item` (qua `exclude_extra`: item cold user đã chấm <4) và `exclude_cold_user.parquet` (mọi item đến hết onboarding). Protocol cold chỉ có stage `test` + `val_warm_target.parquet` để early-stop | Tránh gợi ý lại phim đã xem; khớp plan 2.2.4 | Accepted |
 | D-012 | 2026-12-18 | Chọn mapping: tmdb_id chỉ nhận khi `map_confidence ≥ 0.85`; match bằng search với conf <0.95 bị gắn `needs_review`; hai movie_id trùng tmdb_id (ví dụ 811/860, 1741/1795, 1758/2563) **giữ nguyên là 2 item** (bản trùng của MovieLens) và gắn review | Không tự gộp item để không đổi item_idx/catalog; kéo theo vài item cùng metadata | Accepted |
 | D-013 | 2026-12-18 | Embedding encode ở fp16 rồi chuẩn L2 lại bằng float32; encoder đóng băng, template v1, không dùng overview_vi | Nhanh; GPU chung với tiến trình khác (~9 GB trống) | Accepted |
+
+## D-014 – Tie-break trong cùng giây: hash tất định thay vì `movie_id` (Phase 2, 2026-12-18)
+- **Phát hiện:** khi chạy GRU4Rec trên ML-1M/LOO (meta) NDCG@20 = 0,174, gấp đôi EASE (0,088). Kiểm tra: 44,8% target LOO cùng giây với sự kiện cuối trong `fit`, và 100% số đó có `item_idx` lớn hơn. Nguyên nhân: Phase 1 sắp xếp `(user, ts, movie_id)`, nên thứ tự trong cùng giây là *id tăng dần* (nhân tạo, 77% rating trùng giây). Mô hình tuần tự học được "id kế tiếp lớn hơn", và mục tiêu LOO bị lệch về phim có id cao.
+- **Quyết định:** thứ tự trong cùng `(user, ts)` dùng hash tất định của `(seed, user_id, movie_id)` (`pd.util.hash_array`). Vẫn tất định, không phụ thuộc id. Thêm test `test_same_second_order_is_not_item_id_order`. Dữ liệu `ml-1m`, `ml-100k` đã build lại; schema không đổi, chỉ đổi `seq_pos` và các target LOO. Số liệu GTS (cửa sổ theo `ts`) gần như không đổi.
+- **Hệ quả:** mọi kết quả sequential tạo trước D-014 là vô hiệu. Thứ tự thật trong cùng giây vẫn không biết, nên kết luận về mô hình tuần tự cần ghi chú giới hạn này trong báo cáo.
+
+## D-015 – Quy ước cài đặt baseline (Phase 2)
+- `cfg` là `dict` thuần (PyYAML), không dùng Hydra/OmegaConf; mỗi model có `DEFAULTS`. Lưới siêu tham số nằm trong `recsys/eval/runner.py`.
+- GRU4Rec/SASRec dùng cross-entropy full-softmax trên toàn catalog (không BCE + 1 negative như SASRec gốc); loss chỉ tính tại vị trí mà item kế tiếp là positive (`loss_mask`). Đầu vào chuỗi gồm cả rating 3 và âm.
+- Early stopping của model torch chỉ dùng target của stage `meta`; stage `val`/`test` dùng lại số epoch tốt nhất ở meta (không nhìn target của chính stage).
+- User không có lịch sử trong `fit` (natural_cold) được chấm bằng MostPop (fallback ở `Recommender.score_all`).
+- Test chỉ chạy qua `--final-test --i-know-test-runs-once` (5 seed), chưa chạy.

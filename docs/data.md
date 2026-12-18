@@ -46,7 +46,7 @@ Quy ước chung:
 - **users_ml:** giới tính, nhóm tuổi, nghề, zip.
 - **ratings_clean:** mỗi dòng là một rating. Có thêm cột `same_ts_group` để đánh dấu các rating của cùng một user trong cùng một giây.
 
-Lưu ý quan trọng: 62,9% user chấm xong toàn bộ trong chưa đầy một ngày, và 77,4% rating trùng giây với một rating khác của cùng user. Vì vậy thứ tự "trước sau" trong một phiên chỉ là xấp xỉ. Mọi bước sau sắp xếp theo `(user, ts, movie_id)` để thứ tự luôn xác định.
+Lưu ý quan trọng: 62,9% user chấm xong toàn bộ trong chưa đầy một ngày, và 77,4% rating trùng giây với một rating khác của cùng user. Vì vậy thứ tự "trước sau" trong một phiên chỉ là xấp xỉ. Khi bảng lõi được dựng (bước 3), thứ tự trong cùng một giây được phá hòa bằng hash tất định của `(seed, user, movie)`, **không** theo `movie_id`. Sắp theo `movie_id` sẽ tạo ra quy luật giả "item kế tiếp có id lớn hơn", mà mô hình tuần tự học được dù thứ tự thật không ai biết (DECISION D-014). Có test riêng chặn lỗi này.
 
 ## 3. Bước 2: ánh xạ sang TMDB (`build_tmdb.py`)
 
@@ -86,7 +86,7 @@ Chỉ giữ user có ít nhất 5 rating dương. Giữ 6.034/6.040 user (bỏ 6
 ML-1M: 999.943 tương tác, gồm pos 575.272, neutral 261.160 và neg 163.511.
 
 ### 4.3 Các cột tính sẵn
-- `seq_pos`: thứ tự của tương tác trong chuỗi của user (0, 1, 2, ...).
+- `seq_pos`: thứ tự của tương tác trong chuỗi của user (0, 1, 2, ...), sắp theo `(ts, hash tất định)`.
 - `pos_rank_from_end`: thứ hạng tính từ cuối, chỉ trên các tương tác dương (1 = dương cuối cùng). Giao thức LOO dùng cột này.
 
 ### 4.4 Bảng item (`items.parquet`)

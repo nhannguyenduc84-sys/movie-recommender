@@ -1,4 +1,4 @@
-.PHONY: setup test lint eda data lock
+.PHONY: setup test lint eda data lock baselines
 setup:
 	uv venv --python 3.10 .venv && uv pip install -p .venv -e ".[dev]"
 test:
@@ -16,3 +16,8 @@ data:
 # Regenerate uv.lock after editing pyproject.toml dependencies (commit the result)
 lock:
 	uv lock
+
+# Phase 2: tune on meta, score val -> results/baselines_{ds}_{protocol}.csv (+ summary). Test is NOT run here.
+baselines:
+	PYTHONPATH=src .venv/bin/python scripts/run_baselines.py --ds $(DS)
+	.venv/bin/python scripts/summarize_baselines.py $(DS)

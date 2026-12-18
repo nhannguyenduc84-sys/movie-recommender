@@ -14,3 +14,4 @@ Chạy lại không tốn API TMDB nhờ cache `data/raw/tmdb/` (cache không n�
 ## Tài liệu
 - `docs/data.md`: cách hệ thống xử lý dữ liệu, schema từng file, các giao thức chia dữ liệu.
 - CI (`.github/workflows/ci.yml`) chạy ruff + pytest trên mỗi PR. Đổi dependency trong `pyproject.toml` thì chạy `make lock` và commit `uv.lock`.
+- Phase 2: `make baselines DS=ml-1m` (cần `pip install -e ".[ml]"`), kết quả ở `results/baselines_summary.md`.
