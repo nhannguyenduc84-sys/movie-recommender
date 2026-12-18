@@ -30,7 +30,7 @@ data/processed/{ds}/splits/{gts|loo|cold}/{meta|val|test}/
         ▼  1.10 tests/test_data_gates.py   (kiểm tra rò rỉ và chất lượng)
 ```
 
-Chạy toàn bộ: `make data DS=ml-1m` (khoảng 1,5 phút khi cache TMDB đã có). Lệnh này chạy các bước trên theo thứ tự rồi chạy test. Mọi tham số nằm ở `configs/data/{ds}.yaml`.
+Chạy toàn bộ: `make data DS=ml-1m` (khoảng 1,5–4 phút khi cache TMDB đã có, tùy đã cache mô hình BGE-M3 hay chưa). Lệnh này chạy các bước trên theo thứ tự rồi chạy test. Mọi tham số nằm ở `configs/data/{ds}.yaml`.
 
 Quy ước chung:
 - Seed cố định (`2026`). Chạy lại cho ra file giống hệt từng byte (đã kiểm bằng sha256).
@@ -103,7 +103,7 @@ ML-1M: 999.943 tương tác, gồm pos 575.272, neutral 261.160 và neg 163.511.
    `Title: Toy Story (1995). Genres: Animation, ... Director: John Lasseter. Cast: ... Country: US. Keywords: ... Overview: ...`.
    Template không chứa điểm đánh giá hay độ phổ biến. Cột `text_fields` ghi trường nào có mặt, `text_sha1` để phát hiện thay đổi.
 2. **Embedding.** Mã hóa văn bản bằng BGE-M3, ra vector 1024 chiều, chuẩn hóa L2, lưu ở `embeddings/item_content_bge-m3.npy` với kích thước `3884 × 1024`. Hàng 0 là padding. Hàng `i` ứng với `item_idx = i`, nên có thể index trực tiếp. Metadata (mô hình, độ dài tối đa, sha256) nằm ở `.meta.json`. Văn bản dài nhất là 319 token (giới hạn 512).
-3. **Centroid thực thể.** Với mỗi đạo diễn, diễn viên, quốc gia và thể loại, tính vector trung bình của các phim liên quan (`entity_centroids_bge-m3.npy`, danh mục ở `entity_index.parquet`). Có 3.854 thực thể (actor 2.999, director 762, country 75, genre 18). Nhánh ràng buộc dùng chúng làm điểm xuất phát cho Rocchio khi user chỉ khai báo thể loại hay đạo diễn.
+3. **Centroid thực thể.** Với mỗi đạo diễn (≥ 2 phim), diễn viên (≥ 2 phim), quốc gia và thể loại (trừ `UNK`), tính vector trung bình của các phim liên quan (`entity_centroids_bge-m3.npy`, danh mục ở `entity_index.parquet`). Có 3.854 thực thể (actor 2.999, director 762, country 75, genre 18). Nhánh ràng buộc dùng chúng làm điểm xuất phát cho Rocchio khi user chỉ khai báo thể loại hay đạo diễn.
 4. **Evidence pack (`lookup/item_evidence.parquet`).** Dữ kiện đã chuẩn hóa mỗi item (tên, năm, thể loại, đạo diễn, diễn viên, quốc gia, từ khóa, tóm tắt ngắn) cho phần giải thích bằng LLM. `lookup/entity_vocab.json` phục vụ gợi ý tự động khi nhập đạo diễn/thể loại.
 
 ## 6. Bước 5: chia dữ liệu và thống kê (`recsys.data.split`)
@@ -154,6 +154,7 @@ Giải thích thêm:
 - **`is_first_in_window`:** dòng đầu tiên của user trong cửa sổ target, cho các biến thể đánh giá theo "mục kế tiếp".
 - **`pop_group`:** chia item theo *tỷ lệ tương tác*, không theo số item: Head là nhóm phổ biến nhất cho đến khi đủ 20% tổng tương tác (113 item ở ML-1M), Tail là nhóm ít phổ biến nhất chiếm 20% cuối (2.524 item), Mid là phần còn lại (60%). Item chưa có tương tác nào trong fit thuộc nhóm `cold`. Nhóm được tính lại ở từng stage, và `target_pop_group` trong target dùng nhóm của stage đó.
 - **Hàng xóm item** kết hợp 0,5 × độ tương tự cosine của embedding nội dung và 0,5 × độ đồng xuất hiện chuẩn hóa (trong cửa sổ 5 mục dương). Item không có đồng xuất hiện chỉ dùng cosine.
+- **File riêng của `splits/cold/`:** `cold_items.parquet`, `cold_users.parquet`, `target_cold_item.parquet`, `target_cold_user.parquet`, `cold_user_history.parquet`, `val_warm_target.parquet`, `exclude_cold_user.parquet`.
 
 ### 6.4 Số liệu ML-1M
 
@@ -165,7 +166,7 @@ Giải thích thêm:
 
 ## 7. Bước 6: kiểm tra tự động (`tests/test_data_gates.py`)
 
-26 test, chạy trên cả ML-1M và ML-100K. Test tính lại các đại lượng từ dữ liệu thô bằng code riêng, không dùng chung code sinh dữ liệu. Các nhóm kiểm tra chính:
+24 test trong `tests/test_data_gates.py` (+ 2 test dữ liệu thô trong `tests/test_data_raw.py` = tổng 26 test), chạy trên cả ML-1M và ML-100K. Test tính lại các đại lượng từ dữ liệu thô bằng code riêng, không dùng chung code sinh dữ liệu. Các nhóm kiểm tra chính:
 
 - Số dòng dữ liệu thô khớp số công bố (1.000.209 rating cho ML-1M).
 - Ít nhất 98% item được map sang TMDB.
