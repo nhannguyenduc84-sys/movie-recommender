@@ -181,3 +181,14 @@ def test_seq_files(ds):
             assert set(s[s > 0]) <= user_items
         stn = pd.read_parquet(d / "seq_train.parquet")
         assert (stn.seq_len >= 2).all() and (stn.item_seq.map(len) == stn.seq_len).all()
+
+
+@pytest.mark.parametrize("ds", DSS)
+def test_same_second_order_is_not_item_id_order(ds):
+    """D-014: within one (user, second) the order must not follow item_idx (would leak a fake sequential signal)."""
+    from recsys.utils.io import processed
+    r = pd.read_parquet(processed(ds) / "interactions.parquet", columns=["user_idx", "item_idx", "ts", "seq_pos"])
+    r = r.sort_values(["user_idx", "seq_pos"])
+    same = (r.user_idx.values[1:] == r.user_idx.values[:-1]) & (r.ts.values[1:] == r.ts.values[:-1])
+    inc = (r.item_idx.values[1:] > r.item_idx.values[:-1])[same]
+    assert same.sum() > 1000 and 0.45 < inc.mean() < 0.55

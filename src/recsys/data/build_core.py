@@ -36,7 +36,11 @@ def build(ds: str):
     r = r[r.user_id.isin(keep)].copy()
     r["user_idx"] = r.user_id.map(users.set_index("user_id").user_idx).astype("int32")
     r["item_idx"] = r.movie_id.map(items.set_index("movie_id").item_idx).astype("int32")
-    r = r.sort_values(["user_idx", "ts", "movie_id"]).reset_index(drop=True)
+    # Within the same second the true order is unknown. Tie-break by a deterministic hash of (seed, user, movie), NOT by
+    # movie_id: sorting by id would hand sequential models a fake "next id is larger" signal (see DECISION D-014).
+    key = (r.user_id.to_numpy("int64") * 1_000_003 + r.movie_id.to_numpy("int64") + int(cfg["seed"]) * 10**12).astype("uint64")
+    r["_tie"] = pd.util.hash_array(key)
+    r = r.sort_values(["user_idx", "ts", "_tie"]).drop(columns="_tie").reset_index(drop=True)
     r["seq_pos"] = r.groupby("user_idx").cumcount().astype("int32")
     r["label"] = np.where(r.rating >= pos_th, "pos", np.where(r.rating <= neg_th, "neg", "neutral"))
     r["y"] = np.where(r.label == "pos", 1, np.where(r.label == "neg", 0, -1)).astype("int8")
