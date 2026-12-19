@@ -19,7 +19,7 @@ Trạng thái: ☐ chưa · ◐ đang làm · ✅ xong · ⛔ bị chặn. Chi t
 | 1.7 | Split GTS/LOO/cold | TV1 | ✅ | GTS/LOO-3/cold; D-006 đã chốt |
 | 1.8 | Thống kê theo stage | TV1 | ✅ | item/user stats, graph, cooc, neighbors |
 | 1.9 | seq_train/seq_eval | TV3 | ✅ | left-pad, max_len 200 (ML-1M) / 50 (ML-100K) |
-| 1.10 | Test rò rỉ + freeze schema | TV1 | ✅ | 26 test pass + negative control; chờ nhóm xác nhận freeze |
+| 1.10 | Test rò rỉ + freeze schema | TV1 | ✅ | 26 test pass + negative control; nhóm xác nhận freeze 2026-12-19 (D-021) |
 | 2.1 | Recommender + export_topk + evaluator | TV1 | ✅ | `tests/test_eval_metrics.py` (ví dụ tính tay) |
 | 2.2–2.5 | Heuristic, ItemKNN, EASE, BPR-MF, LightGCN, GRU4Rec, SASRec, TF-IDF/BGE-KNN | TV1–3 | ✅ | `src/recsys/models/`; chưa đối chiếu RecBole |
 | 2.6 | Bảng baseline | TV1 | ✅ | `results/baselines_summary.md` (meta/val; test chưa chạy) |
@@ -30,14 +30,14 @@ Trạng thái: ☐ chưa · ◐ đang làm · ✅ xong · ⛔ bị chặn. Chi t
 | 3.5 | Nhánh 3 Rocchio + `recommend_cold` | TV2 | ✅ | tiêu chí gốc không đạt (cũng trên cold-dev) → tiêu chí mới D-018 đã chốt 2026-12-19: luôn đủ K ✓, NDCG(w≈0) ≈99% Genre-Pop ✓, đóng góp ở fusion kiểm ở Phase 4; `recommend_cold` λ=0,8 (D-020) |
 | 3.6 | Cold-user eval | TV2 | ✅ | `results/cold_user_ml-1m.csv` |
 | 3.7 | Xuất topk 3 nhánh × 3 stage | all | ✅ | `artifacts/topk/…`; không tính metric test |
-| 3.8 | Feature freeze | ALL | ☐ | |
+| 3.8 | Feature freeze | ALL | ✅ | D-021: 3 nhánh + cấu hình cố định; không làm gate `e_u` (A8 = N/A) |
 | 4–6 | fusion, LLM, ablation, demo | – | ☐ | xem `TASKS.md` |
 
 ## Mốc
 | Mốc | Mục tiêu | Trạng thái |
 |---|---|---|
-| Schema freeze | cuối tuần 3 | ◐ (code + test xong, chờ nhóm xác nhận) |
-| Feature freeze các nhánh | cuối tuần 8 | ◐ (3.1–3.7 xong, chờ nhóm xác nhận) |
+| Schema freeze | cuối tuần 3 | ✅ (xác nhận 2026-12-19, D-021) |
+| Feature freeze các nhánh | cuối tuần 8 | ✅ (xác nhận 2026-12-19, D-021) |
 | Chạy test một lần | tuần 12 | ☐ |
 
 ## Nhật ký thí nghiệm

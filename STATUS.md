@@ -1,6 +1,6 @@
 # STATUS – cập nhật 2026-12-19
 
-**Giai đoạn hiện tại:** Phase 3 (ba nhánh) cài đặt và chạy xong trên ML-1M: 3.1–3.7 ✅ (3.5 đóng theo tiêu chí mới D-018). **Test split chưa chạy.** Chưa feature freeze (3.8). D-018/D-019/D-020 đã chốt 2026-12-19. Bước tiếp: xác nhận schema freeze (1.10) + 3.8 freeze → Phase 4 (fusion).
+**Giai đoạn hiện tại:** Phase 3 (ba nhánh) cài đặt và chạy xong trên ML-1M: 3.1–3.7 ✅ (3.5 đóng theo tiêu chí mới D-018). **Test split chưa chạy.** **Schema freeze (1.10) và feature freeze (3.8) đã chốt 2026-12-19 (D-021)**, cùng D-018/D-019/D-020. Bước tiếp: Phase 4 (fusion).
 
 ## Đã xong
 - **Phase 0:** dữ liệu thô, `.env`, repo/Makefile/test, EDA (`reports/eda_ml1m.md`).
@@ -78,11 +78,11 @@ Lưu ý quan trọng: **D-014** – phát hiện và sửa lỗi thứ tự tron
 
 ## Việc còn mở của Phase 3
 - 3.5 đã đóng theo tiêu chí mới (D-018 Accepted); tiêu chí (iii) đóng góp ở fusion kiểm ở Phase 4. Tập cold-dev độc lập đã có (`splits/cold_dev`, `scripts/tune_cold_dev.py`).
-- Gate `e_u` (LSTUR, A8) chưa làm (tùy chọn).
+- Gate `e_u` (LSTUR, A8): không làm (D-021), A8 = N/A.
 - Rocchio trên GTS chọn λ=3,2 ở biên lưới (≈ MostPop): mở rộng lưới hoặc ghi rõ trong báo cáo.
 - Độ bền 5 seed trên val đã có (D-019, Accepted): nhánh content/CL không thắng rõ về NDCG; giá trị ở độ ổn định (LOO) và độ phủ/đuôi (GTS).
-- 3.8 feature freeze (cuối tuần 8) chờ nhóm; `artifacts/scores/*_cand.parquet` ở 4.1.
+- 3.8 đã freeze (D-021); `artifacts/scores/*_cand.parquet` làm ở 4.1.
 - Nhiều seed + kiểm định (6.3) vẫn chưa có.
 
 ## Tiếp theo
-Xác nhận schema freeze + 3.8 feature freeze rồi Phase 4: 4.1 candidate union, 4.2 feature builder, 4.3 LightGBM LambdaRank.
+Phase 4: 4.1 candidate union, 4.2 feature builder, 4.3 LightGBM LambdaRank.
