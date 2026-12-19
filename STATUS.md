@@ -1,6 +1,6 @@
-# STATUS – cập nhật 2026-12-18
+# STATUS – cập nhật 2026-12-19
 
-**Giai đoạn hiện tại:** Phase 3 (ba nhánh) cài đặt và chạy xong trên ML-1M: 3.1–3.4, 3.6, 3.7 ✅, 3.5 ◐ (một tiêu chí chưa đạt, xem dưới). **Test split chưa chạy.** Chưa feature freeze (3.8). Chưa commit Phase 2/3. Bước tiếp: 3.8 freeze → Phase 4 (fusion).
+**Giai đoạn hiện tại:** Phase 3 (ba nhánh) cài đặt và chạy xong trên ML-1M: 3.1–3.7 ✅ (3.5 đóng theo tiêu chí mới D-018). **Test split chưa chạy.** Chưa feature freeze (3.8). D-018/D-019/D-020 đã chốt 2026-12-19. Bước tiếp: xác nhận schema freeze (1.10) + 3.8 freeze → Phase 4 (fusion).
 
 ## Đã xong
 - **Phase 0:** dữ liệu thô, `.env`, repo/Makefile/test, EDA (`reports/eda_ml1m.md`).
@@ -69,15 +69,20 @@ Lưu ý quan trọng: **D-014** – phát hiện và sửa lỗi thứ tự tron
 
 **Cảnh báo/giới hạn Phase 3**
 - Tiêu chí 3.5 "vượt Genre-Pop ở n_obs=0" **không đạt**; nội dung chủ yếu giúp cold-item và làm feature cho Phase 4, không giúp cold-user hơn pop-theo-thể-loại trên ML-1M.
+- **Tái lập trên cold-dev (D-018):** n_obs=0 MostPop 0,151 · Genre-Pop 0,149 · Rocchio 0,137; không cấu hình nào trong lưới 260 vượt MostPop (cấu hình sát nhất chỉ ngang vì w≈0). Tăng w đổi NDCG lấy Coverage@10 (0,004 → ~0,25, NDCG ≈ 0,06–0,07 ở n_obs≥1).
+- **D-020:** mặc định `recommend_cold` đổi `lam_pop` 0,05 → 0,8 (`PRODUCT_LAM_POP`); với 0,05 KB1 gần ngẫu nhiên (NDCG ≈ 0,03). Có test.
 - Đích cold mang tính test (train một lần). CA-LightGCN v2 (`cold_sim`) được sửa *sau khi* thấy v1 (0,068 ≈ ngẫu nhiên); xem D-017, số v1 giữ ở `results/cold_item_ml-1m_v1_as_planned.csv`.
 - Loss CL β=0,1 (theo plan) làm giảm NDCG; β=0,01 hơn SASRec 0,007 trên LOO val (1 seed, chưa kiểm định → coi là ngang). GTS kém SASRec nhẹ, trong nhiễu (490 user).
 - Rocchio trên GTS chọn λ=3,2 (biên lưới) → thực chất ≈ MostPop.
 - D-016: lỗi cũ của runner Phase 2 (file topk meta) đã sửa; các dòng meta đã dựng lại, val không đổi.
 
 ## Việc còn mở của Phase 3
-- 3.5 chưa đạt tiêu chí Genre-Pop; gate `e_u` (LSTUR) chưa làm; chưa có tập cold-dev độc lập từ stage meta để tune nhánh cold mà không chạm đích cold.
+- 3.5 đã đóng theo tiêu chí mới (D-018 Accepted); tiêu chí (iii) đóng góp ở fusion kiểm ở Phase 4. Tập cold-dev độc lập đã có (`splits/cold_dev`, `scripts/tune_cold_dev.py`).
+- Gate `e_u` (LSTUR, A8) chưa làm (tùy chọn).
+- Rocchio trên GTS chọn λ=3,2 ở biên lưới (≈ MostPop): mở rộng lưới hoặc ghi rõ trong báo cáo.
+- Độ bền 5 seed trên val đã có (D-019, Accepted): nhánh content/CL không thắng rõ về NDCG; giá trị ở độ ổn định (LOO) và độ phủ/đuôi (GTS).
 - 3.8 feature freeze (cuối tuần 8) chờ nhóm; `artifacts/scores/*_cand.parquet` ở 4.1.
 - Nhiều seed + kiểm định (6.3) vẫn chưa có.
 
 ## Tiếp theo
-3.8 feature freeze rồi Phase 4: 4.1 candidate union, 4.2 feature builder, 4.3 LightGBM LambdaRank.
+Xác nhận schema freeze + 3.8 feature freeze rồi Phase 4: 4.1 candidate union, 4.2 feature builder, 4.3 LightGBM LambdaRank.

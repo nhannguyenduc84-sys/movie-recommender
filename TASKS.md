@@ -43,7 +43,7 @@ Ký hiệu: **TV1** = Data & Eval · **TV2** = Graph & Content · **TV3** = Sequ
 | ✅ 3.2 | Cold-item eval cho 3.1 (KB4) | TV2 → 3.1 | Recall@20 cold ≫ ngẫu nhiên — 0,287 vs 0,062 ✓ (bản v1 đúng plan chỉ 0,068, xem D-017) |
 | ✅ 3.3 | Augment CoSeRec-lite (crop/mask/reorder/substitute/insert) + bảng láng giềng | TV3 → 1.8 | unit test độ dài/mask (`tests/test_phase3.py`) |
 | ✅ 3.4 | SASRec-CL (content emb, rating emb, loss mask, InfoNCE), tùy chọn gate `e_u` | TV3 → 3.3 | ≥ SASRec trên val, hoặc có ablation — LOO 0,207 vs 0,200 ✓; GTS 0,119 vs 0,124; gate `e_u` chưa làm (tùy chọn) |
-| ◐ 3.5 | Nhánh 3: bộ lọc + nới lỏng, Rocchio, pop-prior, `recommend_cold` | TV2 | luôn trả đủ K ✓ (test); vượt Genre-Pop ở n_obs=0 ✗ (0,124 vs 0,155) — phân tích ở D-017 |
+| ✅ 3.5 | Nhánh 3: bộ lọc + nới lỏng, Rocchio, pop-prior, `recommend_cold` | TV2 | tiêu chí gốc "vượt Genre-Pop ở n_obs=0" ✗ (0,124 vs 0,155; cold-dev 0,137 vs 0,149, không cấu hình nào trong lưới 260 vượt) → **tiêu chí mới đã chốt (D-018)**: (i) luôn đủ K ✓ (test); (ii) w≈0 NDCG ≥ 95% Genre-Pop ✓ (≈99% trên cold-dev) + đường cong NDCG–Coverage báo cáo; (iii) đóng góp ở fusion kiểm ở Phase 4 (A10/A14). Mặc định `recommend_cold` λ=0,8 (D-020) |
 | ✅ 3.6 | Đánh giá cold-user (n_obs 0/1/3/5) | TV2 → 3.5 | bảng KB1: `results/cold_user_ml-1m.csv` |
 | ✅ 3.7 | Xuất `score(u,items)` + `topk` của 3 nhánh cho cả 3 stage (refit theo stage) | mỗi người | `artifacts/topk/{lightgcn_ca,sasrec_cl,content_rocchio}/{gts,loo}_{meta,val,test}.parquet`; file `_cand` làm ở 4.1 |
 | 3.8 | **Feature freeze** các nhánh (cuối tuần 8) | [ALL] | |
@@ -79,6 +79,10 @@ Xong khi: LightGBM so với nhánh tốt nhất trên val có kết luận rõ r
 
 ## Quyết định phát sinh từ EDA — ĐÃ CHỐT (DECISION.md D-006)
 Giữ GTS 70/80/90 (dời mốc làm số user warm ở meta *giảm* còn 159–177). Reranker train trên meta với augmentation cắt lịch sử; LOO-3 là protocol song song đầy đủ 6,034 user; user mới hoàn toàn của GTS (natural_cold: 529/613/27) dùng cho đánh giá KB1.
+
+## Việc còn mở của Phase 3
+- D-018/D-019/D-020 đã chốt (2026-12-19). Còn chờ xác nhận: schema freeze (1.10) và 3.8 feature freeze. Tiêu chí 3.5(iii) (đóng góp ở fusion) kiểm ở Phase 4.
+- Gate `e_u` (LSTUR, A8) chưa làm (tùy chọn, D-005).
 
 ## Việc còn mở của Phase 1
 - 1.4 (`ml-1m`) đã duyệt xong và chạy lại `make data DS=ml-1m` (đạt 99.79%, 26 tests pass); `ml-100k` không bắt buộc vì chỉ dùng để debug.

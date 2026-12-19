@@ -154,10 +154,16 @@ class ContentRocchio(Recommender):
         self._fit()
 
 
+# Product default for the popularity prior.  The plan's 0.05 gives NDCG@20 ~ 0.03 on cold users (results/cold_user_ml-1m.csv,
+# plan_default) vs 0.124-0.128 for the meta-tuned 0.8 (MostPop 0.149); 0.8 was chosen on warm-user meta (D-017), not on cold targets.
+PRODUCT_LAM_POP = 0.8
+
+
 def recommend_cold(prefs: dict, filters: dict, history: list[tuple[int, int]], k: int = 20, *, index: ContentIndex | None = None,
-                   ds: str = "ml-1m", alpha=1.0, beta=0.75, gamma=0.15, lam_pop=0.05, relax=True) -> list[dict]:
+                   ds: str = "ml-1m", alpha=1.0, beta=0.75, gamma=0.15, lam_pop=PRODUCT_LAM_POP, relax=True) -> list[dict]:
     """Product API (KB1/KB4). prefs={genres,directors,actors}; filters={genres,directors,actors,countries,year:(lo,hi)};
-    history=[(item_idx, rating)]. Always returns k items (fewer only if the catalog is smaller)."""
+    history=[(item_idx, rating)]. Always returns k items (fewer only if the catalog is smaller).
+    `lam_pop` defaults to PRODUCT_LAM_POP (0.8), not the plan's 0.05 (see comment above)."""
     ix = index or ContentIndex(processed(ds))
     hist = [(int(i), int(r)) for i, r in history]
     pos = [i for i, r in hist if r >= 4]; w = [1.0 if r == 5 else 0.6 for i, r in hist if r >= 4]

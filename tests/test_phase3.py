@@ -83,6 +83,19 @@ def test_rocchio_relaxation_always_returns_k_and_strict_first():
 
 
 @needs_data
+def test_recommend_cold_default_is_popularity_aware():
+    """The plan's lam_pop=0.05 makes KB1 near-random (D-018); the product default must stay popularity-aware."""
+    import inspect
+
+    from recsys.models.content_rocchio import PRODUCT_LAM_POP, ContentIndex, recommend_cold
+    assert inspect.signature(recommend_cold).parameters["lam_pop"].default == PRODUCT_LAM_POP >= 0.5
+    ix = ContentIndex(D.parents[2])
+    out = recommend_cold({"genres": ["Comedy"]}, {}, [], 20, index=ix)
+    pop = ix.pop
+    assert np.mean([pop[o["item_idx"]] for o in out]) > np.mean(pop[ix.catalog])   # more popular than the catalog average
+
+
+@needs_data
 def test_rocchio_branch_contract_and_beats_random():
     from recsys.eval.evaluator import evaluate_arrays
     from recsys.eval.export import topk_arrays

@@ -11,9 +11,9 @@ Trạng thái: ☐ chưa · ◐ đang làm · ✅ xong · ⛔ bị chặn. Chi t
 | 0.4 | EDA ML-1M | TV3 | ✅ | `reports/eda_ml1m.md` |
 | 0.5 | Config chung | ALL | ✅ | `configs/data/*.yaml` |
 | 1.1 | Parse MovieLens | TV1 | ✅ | ml-1m + ml-100k |
-| 1.2 | Mapping TMDB | TV2 | ✅ | ML-1M 99.64% · ML-100K 97.92% |
+| 1.2 | Mapping TMDB | TV2 | ✅ | ML-1M 99.79% (3,875/3,883) · ML-100K 97.92% |
 | 1.3 | Fetch + flatten TMDB | TV2 | ✅ | 3,866 + 1,628 phim; cache data/raw/tmdb |
-| 1.4 | Review tay mapping | TV1+TV2 | ◐ | 21 dòng ML-1M + 79 ML-100K trong mapping_review.csv; cần người duyệt |
+| 1.4 | Review tay mapping | TV1+TV2 | ✅ | ML-1M đã duyệt (8 phim `none` giữ `ml_only`); ML-100K (79 dòng) không bắt buộc |
 | 1.5 | items/users/interactions | TV1 | ✅ | 6,034 user, 999,943 tương tác |
 | 1.6 | Embedding BGE-M3 | TV2 | ✅ | 1024-d, 3,853 entity centroid |
 | 1.7 | Split GTS/LOO/cold | TV1 | ✅ | GTS/LOO-3/cold; D-006 đã chốt |
@@ -27,7 +27,7 @@ Trạng thái: ☐ chưa · ◐ đang làm · ✅ xong · ⛔ bị chặn. Chi t
 | 3.2 | Cold-item eval | TV2 | ✅ | Recall@20 0,287 vs ngẫu nhiên 0,062 (`results/cold_item_ml-1m.csv`) |
 | 3.3 | Augment CoSeRec-lite | TV3 | ✅ | `augment/coserec.py`, `tests/test_phase3.py` |
 | 3.4 | SASRec-CL | TV3 | ✅ | LOO 0,207 vs 0,200; gate `e_u` chưa làm |
-| 3.5 | Nhánh 3 Rocchio + `recommend_cold` | TV2 | ◐ | luôn đủ K ✓; không vượt Genre-Pop ở n_obs=0 |
+| 3.5 | Nhánh 3 Rocchio + `recommend_cold` | TV2 | ✅ | tiêu chí gốc không đạt (cũng trên cold-dev) → tiêu chí mới D-018 đã chốt 2026-12-19: luôn đủ K ✓, NDCG(w≈0) ≈99% Genre-Pop ✓, đóng góp ở fusion kiểm ở Phase 4; `recommend_cold` λ=0,8 (D-020) |
 | 3.6 | Cold-user eval | TV2 | ✅ | `results/cold_user_ml-1m.csv` |
 | 3.7 | Xuất topk 3 nhánh × 3 stage | all | ✅ | `artifacts/topk/…`; không tính metric test |
 | 3.8 | Feature freeze | ALL | ☐ | |
@@ -87,5 +87,5 @@ Mỗi lần chạy ghi một dòng. `exp_id` khớp `artifacts/metrics/{exp_id}/
 | Rủi ro | Mức | Hành động |
 |---|---|---|
 | Ít user warm ở meta/val của GTS (378/490) | Cao | Đã chốt D-006; dùng bootstrap CI, augmentation, K-fold theo user |
-| 1.4 chưa duyệt tay (100 dòng) | Thấp | Cuối tuần 3; không chặn Phase 2 |
+| Nhánh content/CL có thể không đóng góp ở fusion (D-018 iii, D-019) | Trung bình | Kiểm bằng A10/A14 ở Phase 4; nếu không thì dùng Linear và ghi trung thực |
 | Key TMDB lộ trong hội thoại | Trung bình | Tạo lại key nếu chia sẻ log |
