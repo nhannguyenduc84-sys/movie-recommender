@@ -51,7 +51,7 @@ Ký hiệu: **TV1** = Data & Eval · **TV2** = Graph & Content · **TV3** = Sequ
 ## Phase 4 – Fusion & reranking (tuần 9–10) → 3.7
 | # | Việc | Người |
 |---|---|---|
-| 4.1 | Candidate union + đo candidate recall | TV1 |
+| ✅ 4.1 | Candidate union + đo candidate recall (D-022; `results/candidate_recall_ml-1m_{gts,loo}.csv`) | TV1 |
 | 4.2 | Feature builder theo stage, test cấm feature tương lai/TMDB popularity | TV1 |
 | 4.3 | LightGBM LambdaRank (train meta, chọn val) + Optuna | TV1 |
 | 4.4 | Linear, Gated-Linear, RRF, router theo `n_u` | TV1 |

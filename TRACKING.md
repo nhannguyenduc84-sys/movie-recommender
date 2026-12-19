@@ -31,7 +31,8 @@ Trạng thái: ☐ chưa · ◐ đang làm · ✅ xong · ⛔ bị chặn. Chi t
 | 3.6 | Cold-user eval | TV2 | ✅ | `results/cold_user_ml-1m.csv` |
 | 3.7 | Xuất topk 3 nhánh × 3 stage | all | ✅ | `artifacts/topk/…`; không tính metric test |
 | 3.8 | Feature freeze | ALL | ✅ | D-021: 3 nhánh + cấu hình cố định; không làm gate `e_u` (A8 = N/A) |
-| 4–6 | fusion, LLM, ablation, demo | – | ☐ | xem `TASKS.md` |
+| 4.1 | Candidate union + candidate recall | TV1 | ✅ | D-022; `fusion/candidates.py`, `scripts/build_candidates.py`, `results/candidate_recall_ml-1m_*.csv`; M=100: recall union val GTS 0,533 / LOO 0,803 |
+| 4.2–6 | features, LightGBM, fusion, LLM, ablation, demo | – | ☐ | xem `TASKS.md` |
 
 ## Mốc
 | Mốc | Mục tiêu | Trạng thái |

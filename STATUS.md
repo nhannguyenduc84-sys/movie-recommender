@@ -1,6 +1,6 @@
 # STATUS – cập nhật 2026-12-19
 
-**Giai đoạn hiện tại:** Phase 3 (ba nhánh) cài đặt và chạy xong trên ML-1M: 3.1–3.7 ✅ (3.5 đóng theo tiêu chí mới D-018). **Test split chưa chạy.** **Schema freeze (1.10) và feature freeze (3.8) đã chốt 2026-12-19 (D-021)**, cùng D-018/D-019/D-020. Bước tiếp: Phase 4 (fusion).
+**Giai đoạn hiện tại:** Phase 3 (ba nhánh) cài đặt và chạy xong trên ML-1M: 3.1–3.7 ✅ (3.5 đóng theo tiêu chí mới D-018). **Test split chưa chạy.** **Schema freeze (1.10) và feature freeze (3.8) đã chốt 2026-12-19 (D-021)**, cùng D-018/D-019/D-020. **Phase 4.1 (candidate union) xong** (D-022, chưa commit); bước tiếp: 4.2 feature builder.
 
 ## Đã xong
 - **Phase 0:** dữ liệu thô, `.env`, repo/Makefile/test, EDA (`reports/eda_ml1m.md`).
@@ -84,5 +84,21 @@ Lưu ý quan trọng: **D-014** – phát hiện và sửa lỗi thứ tự tron
 - 3.8 đã freeze (D-021); `artifacts/scores/*_cand.parquet` làm ở 4.1.
 - Nhiều seed + kiểm định (6.3) vẫn chưa có.
 
+## Phase 4.1 – Candidate union & candidate recall (ML-1M, user warm, 1 seed; D-022)
+Hợp top-100 của 3 nhánh (cấu hình đóng băng D-021, refit theo stage); chi tiết `results/candidate_recall_ml-1m_{gts,loo}.csv`. Chỉ đo trên meta/val; stage test chỉ dựng file, không đo.
+
+| Nguồn (M=100) | GTS val recall | GTS val tail | LOO val recall | LOO val tail |
+|---|---|---|---|---|
+| **Union** | **0,533** (hit-rate 0,882) | 0,115 | **0,803** | 0,493 |
+| CA-LightGCN | 0,338 | 0,065 | 0,448 | 0,113 |
+| SASRec-CL | 0,296 | 0,058 | 0,718 | 0,466 |
+| Content-Rocchio | 0,289 | 0,000 | 0,293 | 0,000 |
+
+- **Kích thước:** LOO ~223 ứng viên/user (đúng ước lượng plan); GTS warm ~344 (user warm có lịch sử dài, ít trùng giữa các nhánh); trung bình mọi user GTS ~150 vì user `natural_cold` rơi về MostPop ở cả 3 nhánh (cùng 100 ứng viên, `n_src`=3).
+- **Union hơn nhánh tốt nhất:** +0,195 trên GTS val (0,533 vs 0,338), +0,085 trên LOO (0,803 vs 0,718). Trần `oracle_Recall@20` của reranker: GTS val 0,652, LOO 0,803 (so với Recall@20 baseline tốt nhất ≈ 0,17 / 0,42) → còn nhiều chỗ để fusion cải thiện, nhưng đó là trần, không phải kỳ vọng.
+- **Đánh đổi M:** recall chưa bão hòa (GTS val: M=20/50/100 → 0,250/0,395/0,533 với 75/180/344 ứng viên; LOO 0,526/0,693/0,803 với 51/120/223). K_cand chốt ở 4.3 trên val.
+- **Tái lập:** refit khớp topk đóng băng 100% user (GTS); LOO lệch 0,03–0,1% user ở 1 item sát hạng 100 (GPU không bit-exact). Chưa phải lỗi, ghi ở D-022.
+- Nhánh nội dung chủ yếu đóng góp phim head (recall head ≈ 0,98 ở GTS), không có phim tail: đúng kết luận D-018/D-019, kiểm đóng góp thật ở fusion (A10/A14).
+
 ## Tiếp theo
-Phase 4: 4.1 candidate union, 4.2 feature builder, 4.3 LightGBM LambdaRank.
+Phase 4: 4.2 feature builder (đã có `candidates_{stage}.parquet` + `_cand.parquet`), 4.3 LightGBM LambdaRank.

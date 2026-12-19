@@ -5,6 +5,7 @@ data/interim/*/*
 data/processed/
 artifacts/models/
 artifacts/scores/
+artifacts/reranker/
 artifacts/topk/
 __pycache__/
 *.pyc
